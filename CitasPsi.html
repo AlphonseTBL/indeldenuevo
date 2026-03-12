@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Psicología citas </title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Agendar cita (sin fecha/hora)</h1>
+        <form action="submit.php" method="post" class="form-card">
+            <div class="row">
+                <label>Nombre</label>
+                <input type="text" name="nombre" required maxlength="100">
+            </div>
+            <div class="row">
+                <label>Apellidos</label>
+                <input type="text" name="apellidos" required maxlength="150">
+            </div>
+            <div class="row">
+                <label>Correo</label>
+                <input type="email" name="correo" required maxlength="150">
+            </div>
+            <div class="row">
+                <label>Número de teléfono</label>
+                <input type="tel" name="telefono" required maxlength="50">
+            </div>
+            <div class="row">
+                <label>Matrícula</label>
+                <input type="text" name="matricula" maxlength="50">
+            </div>
+            <input type="hidden" name="id_departamentos" value="2">
+            <div class="row">
+                <label>Información de la cita</label>
+                <textarea name="info" rows="5" maxlength="2000" placeholder="Breve descripción de la razón de la consulta"></textarea>
+            </div>
+            <div class="actions">
+                <button type="submit">Enviar solicitud</button>
+            </div>
+        </form>
+    </div>
+</body>
+</html>
