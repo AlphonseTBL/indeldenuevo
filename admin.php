@@ -13,7 +13,8 @@ if(!$res){
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Administrador de Citas</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
   <style>.table{width:100%;border-collapse:collapse}.table th,.table td{padding:8px;border:1px solid #e6eef8;text-align:left;font-size:14px}.actions a{margin-right:8px}</style>
 </head>
 <body>

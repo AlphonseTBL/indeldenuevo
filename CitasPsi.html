@@ -4,41 +4,94 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Psicología citas </title>
-    <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Embedded styles for this page only (no changes to external CSS) */
+        body {
+            background: linear-gradient(180deg, #F7F8FC 0%, #FFFFFF 100%);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            padding-top: 2.5rem;
+            padding-bottom: 2.5rem;
+        }
+
+        .form-card {
+            background: #ffffff;
+            padding: 1.75rem;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(17,17,17,0.06);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+
+        .form-control {
+            border-radius: 10px;
+            border: 1px solid #e6e6e6;
+            padding: .65rem .75rem;
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: .35rem;
+        }
+
+        .actions { text-align: center; margin-top: 1.1rem; }
+
+        .btn-primary {
+            border-radius: 10px;
+            padding: .6rem 1.25rem;
+            box-shadow: 0 6px 18px rgba(60,184,21,0.08);
+            transition: transform .12s ease, box-shadow .12s ease;
+        }
+
+        .btn-primary:active { transform: translateY(1px); }
+
+        h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+
+        @media (max-width: 575.98px) {
+            .form-card { padding: 1rem; border-radius: 12px; }
+            h1 { font-size: 1.25rem; }
+        }
+    </style>
 </head>
 <body>
     <div class="container">
-        <h1>Agendar cita (sin fecha/hora)</h1>
-        <form action="submit.php" method="post" class="form-card">
-            <div class="row">
-                <label>Nombre</label>
-                <input type="text" name="nombre" required maxlength="100">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <h1>Agendar cita (sin fecha/hora)</h1>
+                <form action="submit.php" method="post" class="form-card">
+                    <div class="mb-3">
+                        <label for="nombre" class="form-label">Nombre</label>
+                        <input type="text" id="nombre" name="nombre" class="form-control" required maxlength="100">
+                    </div>
+                    <div class="mb-3">
+                        <label for="apellidos" class="form-label">Apellidos</label>
+                        <input type="text" id="apellidos" name="apellidos" class="form-control" required maxlength="150">
+                    </div>
+                    <div class="mb-3">
+                        <label for="correo" class="form-label">Correo</label>
+                        <input type="email" id="correo" name="correo" class="form-control" required maxlength="150">
+                    </div>
+                    <div class="mb-3">
+                        <label for="telefono" class="form-label">Número de teléfono</label>
+                        <input type="tel" id="telefono" name="telefono" class="form-control" required maxlength="50">
+                    </div>
+                    <div class="mb-3">
+                        <label for="matricula" class="form-label">Matrícula</label>
+                        <input type="text" id="matricula" name="matricula" class="form-control" maxlength="50">
+                    </div>
+                    <input type="hidden" name="id_departamentos" value="2">
+                    <div class="mb-3">
+                        <label for="info" class="form-label">Información de la cita</label>
+                        <textarea id="info" name="info" class="form-control" rows="5" maxlength="2000" placeholder="Breve descripción de la razón de la consulta"></textarea>
+                    </div>
+                    <div class="actions">
+                        <button type="submit" class="btn btn-primary">Enviar solicitud</button>
+                    </div>
+                </form>
             </div>
-            <div class="row">
-                <label>Apellidos</label>
-                <input type="text" name="apellidos" required maxlength="150">
-            </div>
-            <div class="row">
-                <label>Correo</label>
-                <input type="email" name="correo" required maxlength="150">
-            </div>
-            <div class="row">
-                <label>Número de teléfono</label>
-                <input type="tel" name="telefono" required maxlength="50">
-            </div>
-            <div class="row">
-                <label>Matrícula</label>
-                <input type="text" name="matricula" maxlength="50">
-            </div>
-            <input type="hidden" name="id_departamentos" value="2">
-            <div class="row">
-                <label>Información de la cita</label>
-                <textarea name="info" rows="5" maxlength="2000" placeholder="Breve descripción de la razón de la consulta"></textarea>
-            </div>
-            <div class="actions">
-                <button type="submit">Enviar solicitud</button>
-            </div>
-        </form>
+        </div>
     </div>
 </body>
 </html>
