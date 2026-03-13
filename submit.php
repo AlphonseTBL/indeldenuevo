@@ -31,13 +31,15 @@ if(!empty($errors)){
 $id_departamentos = isset($_POST['id_departamentos']) ? intval($_POST['id_departamentos']) : 2; // por defecto 2=Psicología
 
 // Preparar inserción en la tabla `citas` (estructura según dump de referencia)
-$stmt = $mysqli->prepare("INSERT INTO citas (nombre, apellidos, correo, telefono, matricula, info, id_departamentos) VALUES (?, ?, ?, ?, ?, ?, ?)");
+// Estatus por defecto: 1 = Pendiente
+$estatus = 1;
+$stmt = $mysqli->prepare("INSERT INTO citas (nombre, apellidos, correo, telefono, matricula, info, estatus, id_departamentos) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 if(!$stmt){
     http_response_code(500);
     echo "Error en la preparación de la consulta: " . htmlspecialchars($mysqli->error);
     exit;
 }
-$stmt->bind_param('ssssssi', $nombre, $apellidos, $correo, $telefono, $matricula, $info, $id_departamentos);
+$stmt->bind_param('ssssssii', $nombre, $apellidos, $correo, $telefono, $matricula, $info, $estatus, $id_departamentos);
 $ok = $stmt->execute();
 
 if(!$ok){
