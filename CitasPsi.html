@@ -60,7 +60,7 @@
         <div class="row justify-content-center">
             <div class="col-md-8 col-lg-6">
                 <h1>Agendar cita (sin fecha/hora)</h1>
-                <form action="submit.php" method="post" class="form-card">
+                <form action="submit.php" method="post" class="form-card" id="citaForm">
                     <div class="mb-3">
                         <label for="nombre" class="form-label">Nombre</label>
                         <input type="text" id="nombre" name="nombre" class="form-control" required maxlength="100">
@@ -82,6 +82,67 @@
                         <input type="text" id="matricula" name="matricula" class="form-control" maxlength="50">
                     </div>
                     <input type="hidden" name="id_departamentos" value="2">
+                    <div class="mb-3">
+                        <label for="fecha">Fecha deseada</label>
+                        <input type="date" id="fecha" name="fecha" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Horario disponible</label>
+                        <div id="slotsList" style="min-height:48px;padding:8px;border:1px solid #e6e6e6;border-radius:6px;background:#fafafa">Seleccione una fecha para ver horarios disponibles</div>
+                    </div>
+                        <script>
+                            document.addEventListener('DOMContentLoaded', function(){
+                                var fecha = document.getElementById('fecha');
+                                var slotsList = document.getElementById('slotsList');
+                                var id_horario = document.getElementById('id_horario');
+                                var id_usuario = document.getElementById('id_usuario');
+                                var fecha_cita = document.getElementById('fecha_cita');
+                                var form = document.getElementById('citaForm');
+
+                                function renderSlots(data){
+                                    if(!data || !data.slots || data.slots.length===0){
+                                        slotsList.innerHTML = '<div class="text-muted">No hay horarios disponibles para esa fecha.</div>';
+                                        return;
+                                    }
+                                    var html = '';
+                                    data.slots.forEach(function(s,idx){
+                                        var val = s.start + ' - ' + s.end + ' (' + s.encargado + ')';
+                                        html += '<div style="margin-bottom:6px"><label><input type="radio" name="slot" value="'+idx+'"> ' + val + '</label></div>';
+                                    });
+                                    slotsList.innerHTML = html;
+                                    // attach change
+                                    slotsList.querySelectorAll('input[name="slot"]').forEach(function(r){
+                                        r.addEventListener('change', function(){
+                                            var s = data.slots[parseInt(this.value,10)];
+                                            id_horario.value = s.id_horario;
+                                            id_usuario.value = s.id_usuario;
+                                            // set fecha_cita as ISO local (YYYY-MM-DD HH:MM:SS)
+                                            var dt = data.date + ' ' + s.start + ':00';
+                                            fecha_cita.value = dt;
+                                        });
+                                    });
+                                }
+
+                                fecha.addEventListener('change', function(){
+                                    var d = this.value;
+                                    if(!d) return;
+                                    slotsList.innerHTML = 'Buscando horarios...';
+                                    fetch('slots.php?dept=2&date=' + encodeURIComponent(d)).then(function(r){ return r.json(); }).then(function(json){ renderSlots(json); }).catch(function(){ slotsList.innerHTML = '<div class="text-danger">Error al consultar horarios.</div>'; });
+                                });
+
+                                form.addEventListener('submit', function(e){
+                                    // ensure a slot selected
+                                    if(!fecha_cita.value){
+                                        e.preventDefault();
+                                        alert('Seleccione un horario disponible antes de enviar.');
+                                        return false;
+                                    }
+                                });
+                            });
+                        </script>
+                    <input type="hidden" name="id_horario" id="id_horario" value="">
+                    <input type="hidden" name="id_usuario" id="id_usuario" value="">
+                    <input type="hidden" name="fecha_cita" id="fecha_cita" value="">
                     <div class="mb-3">
                         <label for="info" class="form-label">Información de la cita</label>
                         <textarea id="info" name="info" class="form-control" rows="5" maxlength="2000" placeholder="Breve descripción de la razón de la consulta"></textarea>

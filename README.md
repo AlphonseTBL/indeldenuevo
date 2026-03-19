@@ -20,14 +20,14 @@ mysql -u root -p < db_init.sql
 
 3. Colocar los archivos en un servidor con PHP (por ejemplo, en `htdocs` de XAMPP o en un sitio Apache/PHP). Asegúrese de que el servidor web tenga permisos para acceder a los archivos.
 
-4. Abrir `CitasPsi.html` en el navegador (ej.: http://localhost/indeldenuevo/CitasPsi.html) y enviar una solicitud. El handler guardará los datos en la tabla `appointments`.
+4. Abrir `CitasPsi.html` en el navegador (ej.: http://localhost/indeldenuevo/CitasPsi.html) y enviar una solicitud. El handler guardará los datos en la tabla `citas`.
 
 Notas de seguridad:
 - Este ejemplo usa sentencias preparadas para prevenir inyección SQL. Aún así, en producción valide y sanee más según sea necesario y use HTTPS.
 
 Administración (CRUD) de citas:
 
-- `admin.php` — lista las solicitudes de citas.
+- `admin.php` — lista las solicitudes de citas. Nota: `admin.php` requiere autenticación (use `login.php`).
 - `edit.php` — formulario para asignar o quitar `fecha_cita` a una cita.
 - `update.php` — handler que guarda la fecha/hora asignada.
 - `delete.php` — elimina una cita.
