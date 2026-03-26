@@ -4,7 +4,7 @@ require_once __DIR__ . '/config.php';
 $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 if($id <= 0){ header('Location: admin.php'); exit; }
 
-$stmt = $mysqli->prepare('SELECT id, nombre, apellidos, fecha_cita FROM citas WHERE id = ?');
+$stmt = $mysqli->prepare('SELECT c.id, c.fecha_cita, e.nombre, e.apellidos FROM citas c LEFT JOIN estudiantes e ON e.id_usuario = c.id_usuario WHERE c.id = ?');
 $stmt->bind_param('i', $id);
 $stmt->execute();
 $res = $stmt->get_result();
@@ -28,7 +28,7 @@ if(!empty($row['fecha_cita'])){
 </head>
 <body>
   <div class="container">
-    <h1>Asignar fecha/hora para <?php echo htmlspecialchars($row['nombre'] . ' ' . $row['apellidos']); ?></h1>
+    <h1>Asignar fecha/hora para <?php echo htmlspecialchars(trim(($row['nombre'] ?? '') . ' ' . ($row['apellidos'] ?? '')) ?: 'Estudiante'); ?></h1>
     <form method="post" action="update.php" class="form-card">
       <input type="hidden" name="id" value="<?php echo htmlspecialchars($row['id']); ?>">
       <div class="row">

@@ -9,14 +9,14 @@ if(!$depRes){
 }
 
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
-    $nombre = trim($_POST['nombre'] ?? '');
     $correo = trim($_POST['correo'] ?? '');
+  $telefono = trim($_POST['telefono'] ?? '');
     $password = $_POST['password'] ?? '';
     $id_departamento = $_POST['id_departamento'] ?: null;
-    $rol = ($_POST['rol'] === 'admin') ? 'admin' : 'encargado';
+  $rol = in_array($_POST['rol'] ?? '', ['admin','encargado'], true) ? $_POST['rol'] : 'encargado';
 
-    if($nombre === '' || $correo === '' || $password === ''){
-        $error = 'Nombre, correo y contraseña son obligatorios.';
+  if($correo === '' || $password === ''){
+    $error = 'Correo y contraseña son obligatorios.';
     } else {
         // Verificar correo único
         $stmt = $mysqli->prepare("SELECT id_usuario FROM usuarios WHERE correo = ? LIMIT 1");
@@ -27,8 +27,8 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
             $error = 'Ya existe un usuario con ese correo.';
         } else {
             $hash = password_hash($password, PASSWORD_DEFAULT);
-            $ins = $mysqli->prepare("INSERT INTO usuarios (nombre, correo, password_hash, id_departamento, rol) VALUES (?,?,?,?,?)");
-            $ins->bind_param('sssis',$nombre,$correo,$hash,$id_departamento,$rol);
+          $ins = $mysqli->prepare("INSERT INTO usuarios (correo, telefono, password_hash, id_departamento, rol) VALUES (?,?,?,?,?)");
+          $ins->bind_param('sssis',$correo,$telefono,$hash,$id_departamento,$rol);
             if($ins->execute()){
                 header('Location: users.php');
                 exit;
@@ -55,12 +55,12 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     <?php if(!empty($error)): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
     <form method="post">
       <div class="mb-3">
-        <label>Nombre</label>
-        <input type="text" name="nombre" class="form-control" required value="<?php echo htmlspecialchars($_POST['nombre'] ?? ''); ?>">
-      </div>
-      <div class="mb-3">
         <label>Correo</label>
         <input type="email" name="correo" class="form-control" required value="<?php echo htmlspecialchars($_POST['correo'] ?? ''); ?>">
+      </div>
+      <div class="mb-3">
+        <label>Teléfono</label>
+        <input type="text" name="telefono" class="form-control" maxlength="50" value="<?php echo htmlspecialchars($_POST['telefono'] ?? ''); ?>">
       </div>
       <div class="mb-3">
         <label>Contraseña</label>

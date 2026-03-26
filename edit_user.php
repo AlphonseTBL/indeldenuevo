@@ -5,7 +5,7 @@ $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 if($id <= 0){ header('Location: users.php'); exit; }
 
 // Obtener datos del usuario
-$stmt = $mysqli->prepare("SELECT id_usuario,nombre,correo,id_departamento,rol FROM usuarios WHERE id_usuario = ? LIMIT 1");
+$stmt = $mysqli->prepare("SELECT id_usuario,correo,telefono,id_departamento,rol FROM usuarios WHERE id_usuario = ? LIMIT 1");
 $stmt->bind_param('i',$id);
 $stmt->execute();
 $res = $stmt->get_result();
@@ -15,14 +15,14 @@ if(!$user){ header('Location: users.php'); exit; }
 $depRes = $mysqli->query("SELECT id_departamento,nombre_area FROM departamentos ORDER BY nombre_area");
 
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
-    $nombre = trim($_POST['nombre'] ?? '');
     $correo = trim($_POST['correo'] ?? '');
+  $telefono = trim($_POST['telefono'] ?? '');
     $password = $_POST['password'] ?? '';
     $id_departamento = $_POST['id_departamento'] ?: null;
-    $rol = ($_POST['rol'] === 'admin') ? 'admin' : 'encargado';
+  $rol = in_array($_POST['rol'] ?? '', ['admin','encargado'], true) ? $_POST['rol'] : 'encargado';
 
-    if($nombre === '' || $correo === ''){
-        $error = 'Nombre y correo son obligatorios.';
+  if($correo === ''){
+    $error = 'Correo obligatorio.';
     } else {
         // Verificar si correo pertenece a otro usuario
         $chk = $mysqli->prepare("SELECT id_usuario FROM usuarios WHERE correo = ? AND id_usuario != ? LIMIT 1");
@@ -34,11 +34,11 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
         } else {
             if($password !== ''){
                 $hash = password_hash($password, PASSWORD_DEFAULT);
-                $up = $mysqli->prepare("UPDATE usuarios SET nombre=?, correo=?, password_hash=?, id_departamento=?, rol=? WHERE id_usuario=?");
-                $up->bind_param('sssisi',$nombre,$correo,$hash,$id_departamento,$rol,$id);
+            $up = $mysqli->prepare("UPDATE usuarios SET correo=?, telefono=?, password_hash=?, id_departamento=?, rol=? WHERE id_usuario=?");
+            $up->bind_param('sssisi',$correo,$telefono,$hash,$id_departamento,$rol,$id);
             } else {
-                $up = $mysqli->prepare("UPDATE usuarios SET nombre=?, correo=?, id_departamento=?, rol=? WHERE id_usuario=?");
-                $up->bind_param('ssisi',$nombre,$correo,$id_departamento,$rol,$id);
+            $up = $mysqli->prepare("UPDATE usuarios SET correo=?, telefono=?, id_departamento=?, rol=? WHERE id_usuario=?");
+            $up->bind_param('ssisi',$correo,$telefono,$id_departamento,$rol,$id);
             }
             if($up->execute()){
                 header('Location: users.php'); exit;
@@ -65,12 +65,12 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     <?php if(!empty($error)): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
     <form method="post">
       <div class="mb-3">
-        <label>Nombre</label>
-        <input type="text" name="nombre" class="form-control" required value="<?php echo htmlspecialchars($_POST['nombre'] ?? $user['nombre']); ?>">
-      </div>
-      <div class="mb-3">
         <label>Correo</label>
         <input type="email" name="correo" class="form-control" required value="<?php echo htmlspecialchars($_POST['correo'] ?? $user['correo']); ?>">
+      </div>
+      <div class="mb-3">
+        <label>Teléfono</label>
+        <input type="text" name="telefono" class="form-control" maxlength="50" value="<?php echo htmlspecialchars($_POST['telefono'] ?? $user['telefono']); ?>">
       </div>
       <div class="mb-3">
         <label>Nueva contraseña (dejar vacío para mantener la actual)</label>
