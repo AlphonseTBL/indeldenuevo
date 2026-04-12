@@ -11,7 +11,7 @@ $role = $_SESSION['user_role'] ?? '';
 $userLabel = $_SESSION['user_name'] ?? 'Usuario';
 
 $studentData = null;
-if($role === 'estudiante'){
+if($role === 'alumnos'){
     $stmt = $mysqli->prepare("SELECT nombre, apellidos, matricula, carrera FROM estudiantes WHERE id_usuario = ? LIMIT 1");
     $stmt->bind_param('i', $_SESSION['user_id']);
     $stmt->execute();
@@ -27,7 +27,7 @@ if($role === 'estudiante'){
 function role_title($role){
     if($role === 'admin') return 'Administrador';
     if($role === 'encargado') return 'Encargado';
-    if($role === 'estudiante') return 'Estudiante';
+    if($role === 'alumnos') return 'Alumno';
     return 'Usuario';
 }
 ?>
@@ -65,7 +65,7 @@ function role_title($role){
     <section class="panel-card">
       <h2 class="form-title">Acciones disponibles</h2>
       <div class="role-grid">
-        <?php if($role === 'estudiante'): ?>
+        <?php if($role === 'alumnos'): ?>
           <article class="role-card" style="grid-column:1/-1;">
             <h4>Resumen de citas</h4>
             <div id="studentNextBox" class="appt-card">Cargando proxima cita...</div>
@@ -117,7 +117,7 @@ function role_title($role){
       </div>
     </section>
   </main>
-  <?php if($role === 'estudiante'): ?>
+  <?php if($role === 'alumnos'): ?>
   <script>
   (function(){
     var nextBox = document.getElementById('studentNextBox');

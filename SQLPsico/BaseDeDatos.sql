@@ -150,7 +150,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `telefono` varchar(50) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `password_hash` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `id_departamento` int DEFAULT NULL,
-  `rol` enum('admin','encargado','estudiante') COLLATE utf8mb4_general_ci DEFAULT 'encargado',
+  `rol` enum('admin','encargado','alumnos') COLLATE utf8mb4_general_ci DEFAULT 'encargado',
   PRIMARY KEY (`id_usuario`),
   UNIQUE KEY `correo` (`correo`),
   KEY `id_departamento` (`id_departamento`),
@@ -160,7 +160,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
 -- Volcando datos para la tabla test2.usuarios: ~3 rows (aproximadamente)
 INSERT INTO `usuarios` (`id_usuario`, `correo`, `telefono`, `password_hash`, `id_departamento`, `rol`) VALUES
 	(1, 'admin@gmail.com', '6311234567', '$2y$10$LzONNYl3AxPCsBHYmsV/p.ba/cKLbSuNYxsILUxHpOzvSvWZVaXB.', 2, 'admin'),
-	(2, '24306031@unison.edu.mx', '5636529985', '$2y$10$CbWoLO/JVf/b2eiST2x8t.mJHS0M3Z51fi.NssDEQHtfRJjiboQTe', NULL, 'estudiante'),
+  (2, '24306031@unison.edu.mx', '5636529985', '$2y$10$CbWoLO/JVf/b2eiST2x8t.mJHS0M3Z51fi.NssDEQHtfRJjiboQTe', NULL, 'alumnos'),
 	(3, 'encargado@gmail.com', '1231231234', '$2y$10$7RcT5fasPflNLMPahj5u.uBx71SOmqBC6Gg5wUulMbpHQnQLApcSu', 2, 'encargado');
 
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;

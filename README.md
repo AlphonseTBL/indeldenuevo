@@ -2,7 +2,7 @@
 
 Este proyecto ahora usa un flujo autenticado para estudiantes:
 
-- Solo usuarios con rol `estudiante` pueden crear citas.
+- Solo usuarios con rol `alumnos` pueden crear citas.
 - El registro valida matrícula contra la tabla `estudiantes` precargada.
 - La tabla `citas` ya no guarda nombre/apellidos/correo/teléfono, solo referencia a `id_usuario`.
 
@@ -13,7 +13,7 @@ Este proyecto ahora usa un flujo autenticado para estudiantes:
 - `login.php` - autenticación para estudiantes y staff.
 - `index.php` - portada de acceso con opciones de iniciar sesión y registro.
 - `dashboard.php` - menú principal dinámico por rol.
-- `CitasPsi.php` - formulario de cita protegido por sesión (rol estudiante).
+- `CitasPsi.php` - formulario de cita protegido por sesión (rol alumnos).
 - `submit.php` - valida sesión/horario y guarda la cita.
 - `admin.php` - panel de administración y gestión de horarios/citas.
 - `css/modern.css` - estilo visual moderno para flujo de acceso y menú.

@@ -3,7 +3,7 @@ require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/appointment_utils.php';
 if(session_status() === PHP_SESSION_NONE) session_start();
 
-if(empty($_SESSION['user_id']) || (($_SESSION['user_role'] ?? '') !== 'estudiante')){
+if(empty($_SESSION['user_id']) || (($_SESSION['user_role'] ?? '') !== 'alumnos')){
     header('Location: index.php');
     exit;
 }

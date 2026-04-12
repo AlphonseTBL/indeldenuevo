@@ -54,7 +54,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     <section class="hero-card">
       <div class="kicker">Acceso seguro</div>
       <h1 class="hero-title">Inicia sesion para entrar al menu principal</h1>
-      <p class="hero-sub">Tu panel se adapta automaticamente segun tu rol: estudiante, encargado o administrador.</p>
+      <p class="hero-sub">Tu panel se adapta automaticamente segun tu rol: alumnos, encargado o administrador.</p>
       <div class="actions-row" style="margin-top:20px;">
         <a class="btn-modern btn-soft" href="index.php">Volver al inicio</a>
         <a class="btn-modern btn-secondary-modern" href="register.php">Crear cuenta</a>

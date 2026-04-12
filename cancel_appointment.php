@@ -8,7 +8,7 @@ if($_SERVER['REQUEST_METHOD'] !== 'POST'){
     exit;
 }
 
-if(empty($_SESSION['user_id']) || (($_SESSION['user_role'] ?? '') !== 'estudiante')){
+if(empty($_SESSION['user_id']) || (($_SESSION['user_role'] ?? '') !== 'alumnos')){
     http_response_code(401);
     echo 'No autorizado';
     exit;
@@ -43,7 +43,7 @@ if($secondsLeft < 86400){
     exit;
 }
 
-$reason = 'Cancelada por estudiante con al menos 24 horas';
+$reason = 'Cancelada por alumno con al menos 24 horas';
 $up = $mysqli->prepare("UPDATE citas
                         SET estatus = 4,
                             cancelada_en = NOW(),

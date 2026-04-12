@@ -46,7 +46,7 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
                 $mysqli->begin_transaction();
                 try {
                     $hash = password_hash($password, PASSWORD_DEFAULT);
-                    $ins = $mysqli->prepare("INSERT INTO usuarios (correo, telefono, password_hash, id_departamento, rol) VALUES (?, ?, ?, NULL, 'estudiante')");
+                    $ins = $mysqli->prepare("INSERT INTO usuarios (correo, telefono, password_hash, id_departamento, rol) VALUES (?, ?, ?, NULL, 'alumnos')");
                     $ins->bind_param('sss', $correo, $telefono, $hash);
                     if(!$ins->execute()){
                         throw new Exception('No se pudo crear el usuario.');

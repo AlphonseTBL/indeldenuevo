@@ -4,7 +4,7 @@ require_once __DIR__ . '/appointment_utils.php';
 header('Content-Type: application/json; charset=utf-8');
 if(session_status() === PHP_SESSION_NONE) session_start();
 
-if(empty($_SESSION['user_id']) || (($_SESSION['user_role'] ?? '') !== 'estudiante')){
+if(empty($_SESSION['user_id']) || (($_SESSION['user_role'] ?? '') !== 'alumnos')){
     http_response_code(401);
     echo json_encode(['error' => 'No autorizado']);
     exit;

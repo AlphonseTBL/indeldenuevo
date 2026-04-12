@@ -6,7 +6,7 @@ if(empty($_SESSION['user_id'])){
     header('Location: index.php');
     exit;
 }
-if(($_SESSION['user_role'] ?? '') !== 'estudiante'){
+if(($_SESSION['user_role'] ?? '') !== 'alumnos'){
     header('Location: dashboard.php');
     exit;
 }

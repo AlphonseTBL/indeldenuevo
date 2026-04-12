@@ -8,7 +8,7 @@ if(empty($_SESSION['user_id'])){
   header('Location: index.php');
   exit;
 }
-if(($_SESSION['user_role'] ?? '') === 'estudiante'){
+if(($_SESSION['user_role'] ?? '') === 'alumnos'){
   header('Location: dashboard.php');
   exit;
 }
@@ -48,42 +48,65 @@ if($page === 'students'){
     exit;
   }
 
-  if($_SERVER['REQUEST_METHOD'] === 'POST' && (($_POST['form_action'] ?? '') === 'create_students_bulk')){
-    $bulk = trim($_POST['bulk_students'] ?? '');
-    $lines = preg_split('/\r\n|\r|\n/', $bulk);
-    $created = 0;
-    $skipped = 0;
+  if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    $student_form_action = $_POST['form_action'] ?? '';
 
-    if(!is_array($lines) || count($lines) === 0){
-      $student_error = 'Ingresa al menos una fila de estudiante.';
-    } else {
-      $ins = $mysqli->prepare("INSERT INTO estudiantes (matricula, nombre, apellidos, carrera) VALUES (?, ?, ?, ?)");
-      foreach($lines as $line){
-        $line = trim((string)$line);
-        if($line === ''){
-          continue;
-        }
-        $parts = array_map('trim', explode(',', $line));
-        if(count($parts) < 4){
-          $skipped++;
-          continue;
-        }
-        [$matricula, $nombre, $apellidos, $carrera] = [$parts[0], $parts[1], $parts[2], $parts[3]];
-        if($matricula === '' || $nombre === '' || $apellidos === '' || $carrera === ''){
-          $skipped++;
-          continue;
-        }
-        $ins->bind_param('ssss', $matricula, $nombre, $apellidos, $carrera);
-        if($ins->execute()){
-          $created++;
+    if($student_form_action === 'create_student_single'){
+      $matricula = trim($_POST['matricula'] ?? '');
+      $nombre = trim($_POST['nombre'] ?? '');
+      $apellidos = trim($_POST['apellidos'] ?? '');
+      $carrera = trim($_POST['carrera'] ?? '');
+
+      if($matricula === '' || $nombre === '' || $apellidos === '' || $carrera === ''){
+        $student_error = 'Completa todos los campos para alta individual.';
+      } else {
+        $insOne = $mysqli->prepare("INSERT INTO estudiantes (matricula, nombre, apellidos, carrera) VALUES (?, ?, ?, ?)");
+        $insOne->bind_param('ssss', $matricula, $nombre, $apellidos, $carrera);
+        if($insOne->execute()){
+          $student_ok = 'Estudiante agregado correctamente.';
+        } elseif(intval($insOne->errno) === 1062){
+          $student_error = 'La matrícula ya existe. Verifica el dato e intenta de nuevo.';
         } else {
-          $skipped++;
+          $student_error = 'No se pudo guardar el estudiante. Inténtalo de nuevo.';
         }
       }
-      if($created > 0){
-        $student_ok = "Se agregaron $created estudiante(s). Omitidos: $skipped.";
-      } elseif(empty($student_error)){
-        $student_error = 'No se agregaron estudiantes. Verifica formato y matrículas duplicadas.';
+    } elseif($student_form_action === 'create_students_bulk'){
+      $bulk = trim($_POST['bulk_students'] ?? '');
+      $lines = preg_split('/\r\n|\r|\n/', $bulk);
+      $created = 0;
+      $skipped = 0;
+
+      if(!is_array($lines) || count($lines) === 0){
+        $student_error = 'Ingresa al menos una fila de estudiante.';
+      } else {
+        $ins = $mysqli->prepare("INSERT INTO estudiantes (matricula, nombre, apellidos, carrera) VALUES (?, ?, ?, ?)");
+        foreach($lines as $line){
+          $line = trim((string)$line);
+          if($line === ''){
+            continue;
+          }
+          $parts = array_map('trim', explode(',', $line));
+          if(count($parts) < 4){
+            $skipped++;
+            continue;
+          }
+          [$matricula, $nombre, $apellidos, $carrera] = [$parts[0], $parts[1], $parts[2], $parts[3]];
+          if($matricula === '' || $nombre === '' || $apellidos === '' || $carrera === ''){
+            $skipped++;
+            continue;
+          }
+          $ins->bind_param('ssss', $matricula, $nombre, $apellidos, $carrera);
+          if($ins->execute()){
+            $created++;
+          } else {
+            $skipped++;
+          }
+        }
+        if($created > 0){
+          $student_ok = "Se agregaron $created estudiante(s). Omitidos: $skipped.";
+        } elseif(empty($student_error)){
+          $student_error = 'No se agregaron estudiantes. Verifica formato y matrículas duplicadas.';
+        }
       }
     }
   }
@@ -127,11 +150,17 @@ if($page === 'users'){
       $correo = trim($_POST['correo'] ?? '');
       $telefono = trim($_POST['telefono'] ?? '');
       $nombre_staff = trim($_POST['nombre_staff'] ?? '');
+      $matricula = trim($_POST['matricula'] ?? '');
       $password = $_POST['password'] ?? '';
-      $id_departamento = $_POST['id_departamento'] ?: null;
-      $rol = in_array($_POST['rol'] ?? '', ['admin','encargado'], true) ? $_POST['rol'] : 'encargado';
+      $id_departamento = (isset($_POST['id_departamento']) && $_POST['id_departamento'] !== '') ? intval($_POST['id_departamento']) : null;
+      $rol = in_array($_POST['rol'] ?? '', ['admin','encargado','alumnos'], true) ? $_POST['rol'] : 'encargado';
+      if($rol === 'alumnos'){
+        $id_departamento = null;
+      }
       if($correo === '' || $password === ''){
         $user_error = 'Correo y contraseña son obligatorios.';
+      } elseif($rol === 'alumnos' && $matricula === ''){
+        $user_error = 'La matrícula es obligatoria para usuarios con rol alumnos.';
       } else {
         $stmt = $mysqli->prepare("SELECT id_usuario FROM usuarios WHERE correo = ? LIMIT 1");
         $stmt->bind_param('s',$correo);
@@ -141,25 +170,43 @@ if($page === 'users'){
           $user_error = 'Ya existe un usuario con ese correo.';
         } else {
           $mysqli->begin_transaction();
-          $hash = password_hash($password, PASSWORD_DEFAULT);
-          $ins = $mysqli->prepare("INSERT INTO usuarios (correo, telefono, password_hash, id_departamento, rol) VALUES (?,?,?,?,?)");
-          $ins->bind_param('sssis',$correo,$telefono,$hash,$id_departamento,$rol);
-          if(!$ins->execute()){
-            $mysqli->rollback();
-            $user_error = 'Error al crear usuario.';
-          } else {
+          try {
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+            $ins = $mysqli->prepare("INSERT INTO usuarios (correo, telefono, password_hash, id_departamento, rol) VALUES (?,?,?,?,?)");
+            $ins->bind_param('sssis',$correo,$telefono,$hash,$id_departamento,$rol);
+            if(!$ins->execute()){
+              throw new Exception('No se pudo crear el usuario.');
+            }
+
             $newUserId = intval($mysqli->insert_id);
-            if($nombre_staff !== ''){
+            if($rol === 'alumnos'){
+              $mat = $mysqli->prepare("SELECT id_estudiante, id_usuario FROM estudiantes WHERE matricula = ? LIMIT 1");
+              $mat->bind_param('s', $matricula);
+              $mat->execute();
+              $student = $mat->get_result()->fetch_assoc();
+              if(!$student){
+                throw new Exception('Matrícula no encontrada en el catálogo de estudiantes.');
+              }
+              if(!empty($student['id_usuario'])){
+                throw new Exception('La matrícula ya está vinculada a otro usuario.');
+              }
+              $bindStudent = $mysqli->prepare("UPDATE estudiantes SET id_usuario = ? WHERE id_estudiante = ? AND id_usuario IS NULL");
+              $bindStudent->bind_param('ii', $newUserId, $student['id_estudiante']);
+              if(!$bindStudent->execute() || $bindStudent->affected_rows !== 1){
+                throw new Exception('No se pudo vincular el usuario con la matrícula seleccionada.');
+              }
+            } elseif($nombre_staff !== ''){
               $sp = $mysqli->prepare("INSERT INTO staff_perfiles (id_usuario, nombre_completo) VALUES (?, ?)");
               $sp->bind_param('is', $newUserId, $nombre_staff);
               if(!$sp->execute()){
-                $mysqli->rollback();
-                $user_error = 'Error al guardar nombre de staff.';
+                throw new Exception('No se pudo guardar el nombre de staff.');
               }
             }
-            if(empty($user_error)){
-              $mysqli->commit();
-            }
+
+            $mysqli->commit();
+          } catch (Throwable $e) {
+            $mysqli->rollback();
+            $user_error = 'Error al crear usuario: ' . $e->getMessage();
           }
         }
       }
@@ -168,11 +215,17 @@ if($page === 'users'){
       $correo = trim($_POST['correo'] ?? '');
       $telefono = trim($_POST['telefono'] ?? '');
       $nombre_staff = trim($_POST['nombre_staff'] ?? '');
+      $matricula = trim($_POST['matricula'] ?? '');
       $password = $_POST['password'] ?? '';
-      $id_departamento = $_POST['id_departamento'] ?: null;
-      $rol = in_array($_POST['rol'] ?? '', ['admin','encargado'], true) ? $_POST['rol'] : 'encargado';
+      $id_departamento = (isset($_POST['id_departamento']) && $_POST['id_departamento'] !== '') ? intval($_POST['id_departamento']) : null;
+      $rol = in_array($_POST['rol'] ?? '', ['admin','encargado','alumnos'], true) ? $_POST['rol'] : 'encargado';
+      if($rol === 'alumnos'){
+        $id_departamento = null;
+      }
       if($id_usuario <= 0 || $correo === ''){
         $user_error = 'Correo obligatorio.';
+      } elseif($rol === 'alumnos' && $matricula === ''){
+        $user_error = 'La matrícula es obligatoria para usuarios con rol alumnos.';
       } else {
         $chk = $mysqli->prepare("SELECT id_usuario FROM usuarios WHERE correo = ? AND id_usuario != ? LIMIT 1");
         $chk->bind_param('si',$correo,$id_usuario);
@@ -182,33 +235,75 @@ if($page === 'users'){
           $user_error = 'El correo ya está en uso por otro usuario.';
         } else {
           $mysqli->begin_transaction();
-          if($password !== ''){
-            $hash = password_hash($password, PASSWORD_DEFAULT);
-            $up = $mysqli->prepare("UPDATE usuarios SET correo=?, telefono=?, password_hash=?, id_departamento=?, rol=? WHERE id_usuario=?");
-            $up->bind_param('sssisi',$correo,$telefono,$hash,$id_departamento,$rol,$id_usuario);
-          } else {
-            $up = $mysqli->prepare("UPDATE usuarios SET correo=?, telefono=?, id_departamento=?, rol=? WHERE id_usuario=?");
-            $up->bind_param('ssisi',$correo,$telefono,$id_departamento,$rol,$id_usuario);
-          }
-          if(!$up->execute()){
-            $mysqli->rollback();
-            $user_error = 'Error al actualizar usuario.';
-          } else {
-            if($nombre_staff === ''){
+          try {
+            $currentStudentStmt = $mysqli->prepare("SELECT id_estudiante, matricula FROM estudiantes WHERE id_usuario = ? LIMIT 1");
+            $currentStudentStmt->bind_param('i', $id_usuario);
+            $currentStudentStmt->execute();
+            $currentStudent = $currentStudentStmt->get_result()->fetch_assoc();
+
+            if($rol === 'alumnos'){
+              $mat = $mysqli->prepare("SELECT id_estudiante, id_usuario FROM estudiantes WHERE matricula = ? LIMIT 1");
+              $mat->bind_param('s', $matricula);
+              $mat->execute();
+              $targetStudent = $mat->get_result()->fetch_assoc();
+              if(!$targetStudent){
+                throw new Exception('Matrícula no encontrada en el catálogo de estudiantes.');
+              }
+              if(!empty($targetStudent['id_usuario']) && intval($targetStudent['id_usuario']) !== $id_usuario){
+                throw new Exception('La matrícula ya está vinculada a otro usuario.');
+              }
+            }
+
+            if($password !== ''){
+              $hash = password_hash($password, PASSWORD_DEFAULT);
+              $up = $mysqli->prepare("UPDATE usuarios SET correo=?, telefono=?, password_hash=?, id_departamento=?, rol=? WHERE id_usuario=?");
+              $up->bind_param('sssisi',$correo,$telefono,$hash,$id_departamento,$rol,$id_usuario);
+            } else {
+              $up = $mysqli->prepare("UPDATE usuarios SET correo=?, telefono=?, id_departamento=?, rol=? WHERE id_usuario=?");
+              $up->bind_param('ssisi',$correo,$telefono,$id_departamento,$rol,$id_usuario);
+            }
+            if(!$up->execute()){
+              throw new Exception('No se pudo actualizar el usuario.');
+            }
+
+            if($rol === 'alumnos'){
               $delName = $mysqli->prepare("DELETE FROM staff_perfiles WHERE id_usuario = ?");
               $delName->bind_param('i', $id_usuario);
               $delName->execute();
+
+              if($currentStudent && ($currentStudent['matricula'] ?? '') !== $matricula){
+                $unlinkOld = $mysqli->prepare("UPDATE estudiantes SET id_usuario = NULL WHERE id_usuario = ?");
+                $unlinkOld->bind_param('i', $id_usuario);
+                $unlinkOld->execute();
+              }
+
+              $bindStudent = $mysqli->prepare("UPDATE estudiantes SET id_usuario = ? WHERE matricula = ? AND (id_usuario IS NULL OR id_usuario = ?)");
+              $bindStudent->bind_param('isi', $id_usuario, $matricula, $id_usuario);
+              if(!$bindStudent->execute()){
+                throw new Exception('No se pudo vincular el usuario con la matrícula seleccionada.');
+              }
             } else {
-              $upName = $mysqli->prepare("INSERT INTO staff_perfiles (id_usuario, nombre_completo) VALUES (?, ?) ON DUPLICATE KEY UPDATE nombre_completo = VALUES(nombre_completo)");
-              $upName->bind_param('is', $id_usuario, $nombre_staff);
-              if(!$upName->execute()){
-                $mysqli->rollback();
-                $user_error = 'Error al guardar nombre de staff.';
+              $unlinkStudent = $mysqli->prepare("UPDATE estudiantes SET id_usuario = NULL WHERE id_usuario = ?");
+              $unlinkStudent->bind_param('i', $id_usuario);
+              $unlinkStudent->execute();
+
+              if($nombre_staff === ''){
+                $delName = $mysqli->prepare("DELETE FROM staff_perfiles WHERE id_usuario = ?");
+                $delName->bind_param('i', $id_usuario);
+                $delName->execute();
+              } else {
+                $upName = $mysqli->prepare("INSERT INTO staff_perfiles (id_usuario, nombre_completo) VALUES (?, ?) ON DUPLICATE KEY UPDATE nombre_completo = VALUES(nombre_completo)");
+                $upName->bind_param('is', $id_usuario, $nombre_staff);
+                if(!$upName->execute()){
+                  throw new Exception('No se pudo guardar el nombre de staff.');
+                }
               }
             }
-            if(empty($user_error)){
-              $mysqli->commit();
-            }
+
+            $mysqli->commit();
+          } catch (Throwable $e) {
+            $mysqli->rollback();
+            $user_error = 'Error al actualizar usuario: ' . $e->getMessage();
           }
         }
       }
@@ -557,6 +652,7 @@ if(!$res){
                     <th>Correo</th>
                     <th>Teléfono</th>
                     <th>Departamento</th>
+                    <th>Matrícula</th>
                     <th>Rol</th>
                     <th>Acciones</th>
                   </tr>
@@ -568,7 +664,7 @@ if(!$res){
                     <td>
                       <?php
                         $displayName = '-';
-                        if(($u['rol'] ?? '') === 'estudiante'){
+                        if(($u['rol'] ?? '') === 'alumnos'){
                           $displayName = trim(($u['est_nombre'] ?? '') . ' ' . ($u['est_apellidos'] ?? '')) ?: '-';
                         } else {
                           $displayName = trim($u['staff_nombre'] ?? '') ?: '-';
@@ -579,9 +675,10 @@ if(!$res){
                     <td><?php echo htmlspecialchars($u['correo']); ?></td>
                     <td><?php echo htmlspecialchars($u['telefono'] ?: '-'); ?></td>
                     <td><?php echo htmlspecialchars($u['nombre_area'] ?: '-'); ?></td>
+                    <td><?php echo htmlspecialchars((($u['rol'] ?? '') === 'alumnos') ? ($u['matricula'] ?: '-') : '-'); ?></td>
                     <td><?php echo htmlspecialchars($u['rol']); ?></td>
                     <td>
-                      <button class="btn btn-link btn-sm editUser" data-id="<?php echo $u['id_usuario']; ?>" data-correo="<?php echo htmlspecialchars($u['correo'], ENT_QUOTES); ?>" data-telefono="<?php echo htmlspecialchars($u['telefono'] ?? '', ENT_QUOTES); ?>" data-nombrestaff="<?php echo htmlspecialchars($u['staff_nombre'] ?? '', ENT_QUOTES); ?>" data-dep="<?php echo htmlspecialchars($u['id_departamento']); ?>" data-rol="<?php echo htmlspecialchars($u['rol']); ?>">Editar</button>
+                      <button class="btn btn-link btn-sm editUser" data-id="<?php echo $u['id_usuario']; ?>" data-correo="<?php echo htmlspecialchars($u['correo'], ENT_QUOTES); ?>" data-telefono="<?php echo htmlspecialchars($u['telefono'] ?? '', ENT_QUOTES); ?>" data-nombrestaff="<?php echo htmlspecialchars($u['staff_nombre'] ?? '', ENT_QUOTES); ?>" data-dep="<?php echo htmlspecialchars($u['id_departamento']); ?>" data-rol="<?php echo htmlspecialchars($u['rol']); ?>" data-matricula="<?php echo htmlspecialchars($u['matricula'] ?? '', ENT_QUOTES); ?>">Editar</button>
                       |
                       <a href="admin.php?page=users&action=delete&id=<?php echo urlencode($u['id_usuario']); ?>" onclick="return confirm('Eliminar este usuario?');">Eliminar</a>
                     </td>
@@ -606,15 +703,20 @@ if(!$res){
                     <label>Teléfono</label>
                     <input type="text" name="telefono" id="u_telefono" class="form-control" maxlength="50">
                   </div>
-                  <div class="mb-3">
+                  <div class="mb-3" id="u_staff_wrap">
                     <label>Nombre staff (encargado/admin)</label>
                     <input type="text" name="nombre_staff" id="u_nombre_staff" class="form-control" maxlength="180" placeholder="Ej. Dra. Maria Lopez">
+                  </div>
+                  <div class="mb-3" id="u_matricula_wrap" style="display:none;">
+                    <label>Matrícula (solo alumnos)</label>
+                    <input type="text" name="matricula" id="u_matricula" class="form-control" maxlength="50" placeholder="Ej. A001">
+                    <small class="text-muted">La matrícula debe existir en el catálogo de estudiantes y no estar vinculada.</small>
                   </div>
                   <div class="mb-3">
                     <label>Contraseña <small id="pwHelp">(obligatoria al crear)</small></label>
                     <input type="password" name="password" id="u_password" class="form-control">
                   </div>
-                  <div class="mb-3">
+                  <div class="mb-3" id="u_dep_wrap">
                     <label>Departamento</label>
                     <select name="id_departamento" id="u_dep" class="form-control">
                       <option value="">-- Sin asignar --</option>
@@ -628,6 +730,7 @@ if(!$res){
                     <select name="rol" id="u_rol" class="form-control">
                       <option value="encargado">Encargado</option>
                       <option value="admin">Admin</option>
+                      <option value="alumnos">Alumnos</option>
                     </select>
                   </div>
                   <div class="text-right">
@@ -648,10 +751,27 @@ if(!$res){
               var correo = document.getElementById('u_correo');
               var telefono = document.getElementById('u_telefono');
               var nombreStaff = document.getElementById('u_nombre_staff');
+              var staffWrap = document.getElementById('u_staff_wrap');
+              var matricula = document.getElementById('u_matricula');
+              var matriculaWrap = document.getElementById('u_matricula_wrap');
               var password = document.getElementById('u_password');
               var dep = document.getElementById('u_dep');
+              var depWrap = document.getElementById('u_dep_wrap');
               var rol = document.getElementById('u_rol');
               var title = document.getElementById('userModalTitle');
+
+              function syncRoleFields(){
+                var isAlumno = (rol.value === 'alumnos');
+                if(matriculaWrap){ matriculaWrap.style.display = isAlumno ? 'block' : 'none'; }
+                if(staffWrap){ staffWrap.style.display = isAlumno ? 'none' : 'block'; }
+                if(depWrap){ depWrap.style.display = isAlumno ? 'none' : 'block'; }
+                if(matricula){
+                  matricula.required = isAlumno;
+                  matricula.disabled = !isAlumno;
+                }
+                if(nombreStaff){ nombreStaff.disabled = isAlumno; }
+                if(dep){ dep.disabled = isAlumno; }
+              }
 
               function openCreate(){
                 title.textContent = 'Crear usuario';
@@ -660,10 +780,12 @@ if(!$res){
                 correo.value = '';
                 telefono.value = '';
                 nombreStaff.value = '';
+                matricula.value = '';
                 password.value = '';
                 dep.value = '';
                 rol.value = 'encargado';
                 document.getElementById('pwHelp').style.display = 'inline';
+                syncRoleFields();
                 modal.style.display = 'flex';
               }
 
@@ -674,15 +796,18 @@ if(!$res){
                 correo.value = data.correo || '';
                 telefono.value = data.telefono || '';
                 nombreStaff.value = data.nombrestaff || '';
+                matricula.value = data.matricula || '';
                 password.value = '';
                 dep.value = data.dep || '';
                 rol.value = data.rol || 'encargado';
                 document.getElementById('pwHelp').style.display = 'none';
+                syncRoleFields();
                 modal.style.display = 'flex';
               }
 
               openBtn.addEventListener('click', function(){ openCreate(); });
               cancelBtn.addEventListener('click', function(){ modal.style.display = 'none'; });
+              rol.addEventListener('change', syncRoleFields);
               document.querySelectorAll('.editUser').forEach(function(el){
                 el.addEventListener('click', function(){
                   var data = {
@@ -691,7 +816,8 @@ if(!$res){
                     telefono: el.getAttribute('data-telefono'),
                     nombrestaff: el.getAttribute('data-nombrestaff'),
                     dep: el.getAttribute('data-dep'),
-                    rol: el.getAttribute('data-rol')
+                    rol: el.getAttribute('data-rol'),
+                    matricula: el.getAttribute('data-matricula')
                   };
                   openEdit(data);
                 });
@@ -705,12 +831,48 @@ if(!$res){
             <p class="card-text text-muted">Alta individual o masiva. Formato por línea: matricula,nombre,apellidos,carrera</p>
             <?php if(!empty($student_error)): ?><div class="alert alert-danger"><?php echo htmlspecialchars($student_error); ?></div><?php endif; ?>
             <?php if(!empty($student_ok)): ?><div class="alert alert-success"><?php echo htmlspecialchars($student_ok); ?></div><?php endif; ?>
-            <form method="post" action="admin.php?page=students" class="mb-3">
-              <input type="hidden" name="form_action" value="create_students_bulk">
-              <label>Agregar varios estudiantes</label>
-              <textarea name="bulk_students" class="form-control" rows="6" placeholder="A001,Juan,Perez,Psicologia&#10;A002,Maria,Lopez,Medicina"></textarea>
-              <button type="submit" class="btn btn-primary btn-sm mt-2">Guardar estudiantes</button>
-            </form>
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-lg-5">
+                <div class="card h-100">
+                  <div class="card-body">
+                    <h5 class="card-title mb-3">Alta individual</h5>
+                    <form method="post" action="admin.php?page=students">
+                      <input type="hidden" name="form_action" value="create_student_single">
+                      <div class="mb-2">
+                        <label>Matrícula</label>
+                        <input type="text" name="matricula" class="form-control" maxlength="50" required value="<?php echo htmlspecialchars((($_POST['form_action'] ?? '') === 'create_student_single') ? ($_POST['matricula'] ?? '') : ''); ?>">
+                      </div>
+                      <div class="mb-2">
+                        <label>Nombre</label>
+                        <input type="text" name="nombre" class="form-control" maxlength="100" required value="<?php echo htmlspecialchars((($_POST['form_action'] ?? '') === 'create_student_single') ? ($_POST['nombre'] ?? '') : ''); ?>">
+                      </div>
+                      <div class="mb-2">
+                        <label>Apellidos</label>
+                        <input type="text" name="apellidos" class="form-control" maxlength="150" required value="<?php echo htmlspecialchars((($_POST['form_action'] ?? '') === 'create_student_single') ? ($_POST['apellidos'] ?? '') : ''); ?>">
+                      </div>
+                      <div class="mb-2">
+                        <label>Carrera</label>
+                        <input type="text" name="carrera" class="form-control" maxlength="150" required value="<?php echo htmlspecialchars((($_POST['form_action'] ?? '') === 'create_student_single') ? ($_POST['carrera'] ?? '') : ''); ?>">
+                      </div>
+                      <button type="submit" class="btn btn-primary btn-sm mt-2">Guardar estudiante</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+              <div class="col-12 col-lg-7">
+                <div class="card h-100">
+                  <div class="card-body">
+                    <h5 class="card-title mb-3">Alta masiva</h5>
+                    <form method="post" action="admin.php?page=students">
+                      <input type="hidden" name="form_action" value="create_students_bulk">
+                      <label>Agregar varios estudiantes</label>
+                      <textarea name="bulk_students" class="form-control" rows="8" placeholder="A001,Juan,Perez,Psicologia&#10;A002,Maria,Lopez,Medicina"><?php echo htmlspecialchars((($_POST['form_action'] ?? '') === 'create_students_bulk') ? ($_POST['bulk_students'] ?? '') : ''); ?></textarea>
+                      <button type="submit" class="btn btn-primary btn-sm mt-2">Guardar estudiantes</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div class="table-responsive">
               <table class="table table-striped">
                 <thead>
