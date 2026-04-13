@@ -3,15 +3,14 @@
 Este proyecto ahora usa un flujo autenticado para estudiantes:
 
 - Solo usuarios con rol `alumnos` pueden crear citas.
-- El registro valida matrícula contra la tabla `estudiantes` precargada.
+- La autenticación se realiza de forma externa.
 - La tabla `citas` ya no guarda nombre/apellidos/correo/teléfono, solo referencia a `id_usuario`.
 
 ## Archivos clave
 
-- `db_init.sql` - esquema completo con `usuarios`, `estudiantes`, `citas`, `horarios`, etc.
-- `register.php` - registro público de estudiantes (requiere matrícula existente).
-- `login.php` - autenticación para estudiantes y staff.
-- `index.php` - portada de acceso con opciones de iniciar sesión y registro.
+- `db_init.sql` - esquema completo con `usuarios`, `citas`, `horarios`, etc.
+- `index.php` - redirección directa al panel.
+- `config.php` - configuración de base de datos y URL de login externo (`EXTERNAL_LOGIN_URL`).
 - `dashboard.php` - menú principal dinámico por rol.
 - `CitasPsi.php` - formulario de cita protegido por sesión (rol alumnos).
 - `submit.php` - valida sesión/horario y guarda la cita.
@@ -27,20 +26,10 @@ Este proyecto ahora usa un flujo autenticado para estudiantes:
 mysql -u root -p < db_init.sql
 ```
 
-3. Precargar catálogo de estudiantes en `estudiantes` (paso obligatorio para que el registro funcione):
-
-```sql
-INSERT INTO estudiantes (matricula, nombre, apellidos, carrera)
-VALUES
-('A0001','Ana','Pérez','Psicología'),
-('A0002','Luis','Ramírez','Psicología');
-```
-
-4. Levantar el proyecto en servidor PHP (XAMPP/Apache/Nginx+PHP).
-5. Flujo esperado:
+3. Levantar el proyecto en servidor PHP (XAMPP/Apache/Nginx+PHP).
+4. Flujo esperado:
 	- Abrir `index.php`.
-	- Estudiante crea cuenta en `register.php` con matrícula válida.
-	- Inicia sesión en `login.php`.
+	- Si no hay sesión local, el sistema redirige al login externo (`EXTERNAL_LOGIN_URL`).
 	- Ingresa al `dashboard.php` con opciones según su rol.
 	- Agenda cita en `CitasPsi.php`.
 

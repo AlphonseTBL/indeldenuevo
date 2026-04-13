@@ -3,8 +3,7 @@ require_once __DIR__ . '/config.php';
 if(session_status() === PHP_SESSION_NONE) session_start();
 
 if(empty($_SESSION['user_id'])){
-    header('Location: index.php');
-    exit;
+    redirect_to_external_login();
 }
 
 if(($_SESSION['user_role'] ?? '') !== 'alumnos'){
@@ -15,11 +14,10 @@ if(($_SESSION['user_role'] ?? '') !== 'alumnos'){
 $studentName = 'Estudiante';
 $studentFullName = '';
 $studentMatricula = '';
-$studentCarrera = '';
 $studentCorreo = '';
 $studentTelefono = '';
 
-$stmt = $mysqli->prepare("SELECT e.nombre, e.apellidos, e.matricula, e.carrera, u.correo, u.telefono FROM estudiantes e JOIN usuarios u ON u.id_usuario = e.id_usuario WHERE e.id_usuario = ? LIMIT 1");
+$stmt = $mysqli->prepare("SELECT nombre_completo, matricula, correo, telefono FROM usuarios WHERE id_usuario = ? AND rol = 'alumnos' LIMIT 1");
 $stmt->bind_param('i', $_SESSION['user_id']);
 $stmt->execute();
 $row = $stmt->get_result()->fetch_assoc();
@@ -27,14 +25,12 @@ $row = $stmt->get_result()->fetch_assoc();
 if(!$row){
     session_unset();
     session_destroy();
-    header('Location: index.php');
-    exit;
+    redirect_to_external_login();
 }
 
-$studentFullName = trim(($row['nombre'] ?? '') . ' ' . ($row['apellidos'] ?? ''));
+$studentFullName = trim($row['nombre_completo'] ?? '');
 $studentName = $studentFullName !== '' ? $studentFullName : 'Estudiante';
 $studentMatricula = $row['matricula'] ?? '';
-$studentCarrera = $row['carrera'] ?? '';
 $studentCorreo = $row['correo'] ?? '';
 $studentTelefono = $row['telefono'] ?? '';
 ?>

@@ -4,8 +4,7 @@ require_once __DIR__ . '/appointment_utils.php';
 if(session_status() === PHP_SESSION_NONE) session_start();
 
 if(empty($_SESSION['user_id']) || (($_SESSION['user_role'] ?? '') !== 'alumnos')){
-    header('Location: index.php');
-    exit;
+    redirect_to_external_login();
 }
 
 // Helper: obtener POST y limpiar
@@ -77,17 +76,6 @@ $cnt = $chk->get_result()->fetch_assoc();
 if(intval($cnt['cnt']) > 0){
     http_response_code(409);
     echo '<h2>Horario ocupado</h2><p>El encargado ya tiene una cita en ese horario. Por favor, seleccione otra franja.</p><p><a href="CitasPsi.php">Volver</a></p>';
-    exit;
-}
-
-// Verificar que el usuario autenticado realmente sea estudiante vinculado
-$stmtStudent = $mysqli->prepare("SELECT id_estudiante FROM estudiantes WHERE id_usuario = ? LIMIT 1");
-$stmtStudent->bind_param('i', $studentUserId);
-$stmtStudent->execute();
-$studentRow = $stmtStudent->get_result()->fetch_assoc();
-if(!$studentRow){
-    http_response_code(403);
-    echo '<h2>No autorizado</h2><p>Solo estudiantes con cuenta vinculada pueden crear citas.</p><p><a href="CitasPsi.php">Volver</a></p>';
     exit;
 }
 

@@ -3,8 +3,7 @@ require_once __DIR__ . '/config.php';
 if(session_status() === PHP_SESSION_NONE) session_start();
 
 if(empty($_SESSION['user_id'])){
-    header('Location: index.php');
-    exit;
+  redirect_to_external_login();
 }
 
 $role = $_SESSION['user_role'] ?? '';
@@ -12,12 +11,12 @@ $userLabel = $_SESSION['user_name'] ?? 'Usuario';
 
 $studentData = null;
 if($role === 'alumnos'){
-    $stmt = $mysqli->prepare("SELECT nombre, apellidos, matricula, carrera FROM estudiantes WHERE id_usuario = ? LIMIT 1");
+  $stmt = $mysqli->prepare("SELECT nombre_completo, matricula FROM usuarios WHERE id_usuario = ? LIMIT 1");
     $stmt->bind_param('i', $_SESSION['user_id']);
     $stmt->execute();
     $studentData = $stmt->get_result()->fetch_assoc();
     if($studentData){
-        $fullName = trim(($studentData['nombre'] ?? '') . ' ' . ($studentData['apellidos'] ?? ''));
+    $fullName = trim($studentData['nombre_completo'] ?? '');
         if($fullName !== ''){
             $userLabel = $fullName;
         }
@@ -78,7 +77,7 @@ function role_title($role){
           </article>
           <article class="role-card">
             <h4>Mi perfil academico</h4>
-            <p>Matrícula: <?php echo htmlspecialchars($studentData['matricula'] ?? '-'); ?><br>Carrera: <?php echo htmlspecialchars($studentData['carrera'] ?? '-'); ?></p>
+            <p>Matrícula: <?php echo htmlspecialchars($studentData['matricula'] ?? '-'); ?></p>
             <a class="btn-modern btn-soft" href="student_profile.php">Ver datos</a>
           </article>
         <?php elseif($role === 'encargado'): ?>

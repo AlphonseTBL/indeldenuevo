@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config.php';
 if(session_status() === PHP_SESSION_NONE) session_start();
 // Limpiar sesión
 $_SESSION = [];
@@ -9,5 +10,4 @@ if (ini_get('session.use_cookies')) {
     );
 }
 session_destroy();
-header('Location: index.php');
-exit;
+redirect_to_external_login();

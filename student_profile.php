@@ -3,8 +3,7 @@ require_once __DIR__ . '/config.php';
 if(session_status() === PHP_SESSION_NONE) session_start();
 
 if(empty($_SESSION['user_id'])){
-    header('Location: index.php');
-    exit;
+  redirect_to_external_login();
 }
 if(($_SESSION['user_role'] ?? '') !== 'alumnos'){
     header('Location: dashboard.php');
@@ -16,12 +15,15 @@ $error = '';
 $success = '';
 
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
+  $nombre_completo = trim($_POST['nombre_completo'] ?? '');
     $correo = trim($_POST['correo'] ?? '');
     $telefono = trim($_POST['telefono'] ?? '');
     $password = $_POST['password'] ?? '';
     $password2 = $_POST['password2'] ?? '';
 
-    if($correo === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL)){
+  if($nombre_completo === ''){
+    $error = 'Ingresa tu nombre completo.';
+  } elseif($correo === '' || !filter_var($correo, FILTER_VALIDATE_EMAIL)){
         $error = 'Ingresa un correo valido.';
     } elseif($password !== '' && strlen($password) < 8){
         $error = 'La contrasena debe tener al menos 8 caracteres.';
@@ -37,14 +39,14 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
         } else {
             if($password !== ''){
                 $hash = password_hash($password, PASSWORD_DEFAULT);
-                $up = $mysqli->prepare('UPDATE usuarios SET correo = ?, telefono = ?, password_hash = ? WHERE id_usuario = ?');
-                $up->bind_param('sssi', $correo, $telefono, $hash, $userId);
+              $up = $mysqli->prepare('UPDATE usuarios SET nombre_completo = ?, correo = ?, telefono = ?, password_hash = ? WHERE id_usuario = ?');
+              $up->bind_param('ssssi', $nombre_completo, $correo, $telefono, $hash, $userId);
             } else {
-                $up = $mysqli->prepare('UPDATE usuarios SET correo = ?, telefono = ? WHERE id_usuario = ?');
-                $up->bind_param('ssi', $correo, $telefono, $userId);
+              $up = $mysqli->prepare('UPDATE usuarios SET nombre_completo = ?, correo = ?, telefono = ? WHERE id_usuario = ?');
+              $up->bind_param('sssi', $nombre_completo, $correo, $telefono, $userId);
             }
             if($up->execute()){
-                $_SESSION['user_name'] = $correo;
+              $_SESSION['user_name'] = $nombre_completo;
                 $success = 'Datos actualizados correctamente.';
             } else {
                 $error = 'No fue posible actualizar tus datos.';
@@ -53,10 +55,9 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     }
 }
 
-$stmt = $mysqli->prepare("SELECT e.matricula, e.nombre, e.apellidos, e.carrera, u.correo, u.telefono
-                         FROM estudiantes e
-                         JOIN usuarios u ON u.id_usuario = e.id_usuario
-                         WHERE e.id_usuario = ?
+$stmt = $mysqli->prepare("SELECT matricula, nombre_completo, correo, telefono
+                         FROM usuarios
+                         WHERE id_usuario = ? AND rol = 'alumnos'
                          LIMIT 1");
 $stmt->bind_param('i', $userId);
 $stmt->execute();
@@ -99,12 +100,15 @@ if(!$data){
         <article class="role-card">
           <h4>Datos academicos</h4>
           <p><strong>Matricula:</strong> <?php echo htmlspecialchars($data['matricula'] ?? '-'); ?><br>
-             <strong>Nombre:</strong> <?php echo htmlspecialchars(trim(($data['nombre'] ?? '') . ' ' . ($data['apellidos'] ?? '')) ?: '-'); ?><br>
-             <strong>Carrera:</strong> <?php echo htmlspecialchars($data['carrera'] ?? '-'); ?></p>
+             <strong>Nombre:</strong> <?php echo htmlspecialchars(trim($data['nombre_completo'] ?? '') ?: '-'); ?></p>
         </article>
       </div>
 
       <form method="post">
+        <div class="modern-field">
+          <label>Nombre completo</label>
+          <input type="text" name="nombre_completo" required maxlength="180" value="<?php echo htmlspecialchars($_POST['nombre_completo'] ?? ($data['nombre_completo'] ?? '')); ?>">
+        </div>
         <div class="modern-field">
           <label>Correo</label>
           <input type="email" name="correo" required value="<?php echo htmlspecialchars($_POST['correo'] ?? ($data['correo'] ?? '')); ?>">

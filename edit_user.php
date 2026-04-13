@@ -5,7 +5,7 @@ $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
 if($id <= 0){ header('Location: users.php'); exit; }
 
 // Obtener datos del usuario
-$stmt = $mysqli->prepare("SELECT u.id_usuario,u.correo,u.telefono,u.id_departamento,u.rol,e.matricula FROM usuarios u LEFT JOIN estudiantes e ON e.id_usuario = u.id_usuario WHERE u.id_usuario = ? LIMIT 1");
+$stmt = $mysqli->prepare("SELECT id_usuario,nombre_completo,correo,telefono,id_departamento,rol,matricula FROM usuarios WHERE id_usuario = ? LIMIT 1");
 $stmt->bind_param('i',$id);
 $stmt->execute();
 $res = $stmt->get_result();
@@ -15,6 +15,7 @@ if(!$user){ header('Location: users.php'); exit; }
 $depRes = $mysqli->query("SELECT id_departamento,nombre_area FROM departamentos ORDER BY nombre_area");
 
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    $nombre_completo = trim($_POST['nombre_completo'] ?? '');
     $correo = trim($_POST['correo'] ?? '');
   $telefono = trim($_POST['telefono'] ?? '');
     $matricula = trim($_POST['matricula'] ?? '');
@@ -25,11 +26,15 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     $id_departamento = null;
   }
 
-  if($correo === ''){
-    $error = 'Correo obligatorio.';
+  if($nombre_completo === '' || $correo === ''){
+    $error = 'Nombre completo y correo son obligatorios.';
     } elseif($rol === 'alumnos' && $matricula === ''){
     $error = 'La matrícula es obligatoria para usuarios con rol alumnos.';
     } else {
+        if($rol !== 'alumnos'){
+          $matricula = null;
+        }
+
         // Verificar si correo pertenece a otro usuario
         $chk = $mysqli->prepare("SELECT id_usuario FROM usuarios WHERE correo = ? AND id_usuario != ? LIMIT 1");
         $chk->bind_param('si',$correo,$id);
@@ -38,60 +43,38 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
         if($chk->num_rows > 0){
             $error = 'El correo ya está en uso por otro usuario.';
         } else {
-            $mysqli->begin_transaction();
-            try {
-              $currentStudentStmt = $mysqli->prepare("SELECT id_estudiante, matricula FROM estudiantes WHERE id_usuario = ? LIMIT 1");
-              $currentStudentStmt->bind_param('i', $id);
-              $currentStudentStmt->execute();
-              $currentStudent = $currentStudentStmt->get_result()->fetch_assoc();
-
-              if($rol === 'alumnos'){
-                $mat = $mysqli->prepare("SELECT id_estudiante, id_usuario FROM estudiantes WHERE matricula = ? LIMIT 1");
-                $mat->bind_param('s', $matricula);
-                $mat->execute();
-                $targetStudent = $mat->get_result()->fetch_assoc();
-                if(!$targetStudent){
-                  throw new Exception('Matrícula no encontrada en el catálogo de estudiantes.');
-                }
-                if(!empty($targetStudent['id_usuario']) && intval($targetStudent['id_usuario']) !== $id){
-                  throw new Exception('La matrícula ya está vinculada a otro usuario.');
-                }
+            if($rol === 'alumnos'){
+              $chkMat = $mysqli->prepare("SELECT id_usuario FROM usuarios WHERE matricula = ? AND id_usuario != ? LIMIT 1");
+              $chkMat->bind_param('si', $matricula, $id);
+              $chkMat->execute();
+              $chkMat->store_result();
+              if($chkMat->num_rows > 0){
+                $error = 'La matrícula ya está vinculada a otro usuario.';
               }
+            }
 
-              if($password !== ''){
-                $hash = password_hash($password, PASSWORD_DEFAULT);
-                $up = $mysqli->prepare("UPDATE usuarios SET correo=?, telefono=?, password_hash=?, id_departamento=?, rol=? WHERE id_usuario=?");
-                $up->bind_param('sssisi',$correo,$telefono,$hash,$id_departamento,$rol,$id);
-              } else {
-                $up = $mysqli->prepare("UPDATE usuarios SET correo=?, telefono=?, id_departamento=?, rol=? WHERE id_usuario=?");
-                $up->bind_param('ssisi',$correo,$telefono,$id_departamento,$rol,$id);
-              }
-              if(!$up->execute()){
-                throw new Exception('No se pudo actualizar el usuario.');
-              }
+            if(empty($error)){
+              $mysqli->begin_transaction();
+              try {
 
-              if($rol === 'alumnos'){
-                if($currentStudent && ($currentStudent['matricula'] ?? '') !== $matricula){
-                  $unlinkOld = $mysqli->prepare("UPDATE estudiantes SET id_usuario = NULL WHERE id_usuario = ?");
-                  $unlinkOld->bind_param('i', $id);
-                  $unlinkOld->execute();
+                if($password !== ''){
+                  $hash = password_hash($password, PASSWORD_DEFAULT);
+                  $up = $mysqli->prepare("UPDATE usuarios SET nombre_completo=?, matricula=?, correo=?, telefono=?, password_hash=?, id_departamento=?, rol=? WHERE id_usuario=?");
+                  $up->bind_param('sssssisi',$nombre_completo,$matricula,$correo,$telefono,$hash,$id_departamento,$rol,$id);
+                } else {
+                  $up = $mysqli->prepare("UPDATE usuarios SET nombre_completo=?, matricula=?, correo=?, telefono=?, id_departamento=?, rol=? WHERE id_usuario=?");
+                  $up->bind_param('ssssisi',$nombre_completo,$matricula,$correo,$telefono,$id_departamento,$rol,$id);
                 }
-                $bindStudent = $mysqli->prepare("UPDATE estudiantes SET id_usuario = ? WHERE matricula = ? AND (id_usuario IS NULL OR id_usuario = ?)");
-                $bindStudent->bind_param('isi', $id, $matricula, $id);
-                if(!$bindStudent->execute()){
-                  throw new Exception('No se pudo vincular la matrícula seleccionada.');
+                if(!$up->execute()){
+                  throw new Exception('No se pudo actualizar el usuario.');
                 }
-              } else {
-                $unlinkStudent = $mysqli->prepare("UPDATE estudiantes SET id_usuario = NULL WHERE id_usuario = ?");
-                $unlinkStudent->bind_param('i', $id);
-                $unlinkStudent->execute();
-              }
 
-              $mysqli->commit();
-              header('Location: users.php'); exit;
-            } catch (Throwable $e) {
-              $mysqli->rollback();
-              $error = 'Error al actualizar: ' . $e->getMessage();
+                $mysqli->commit();
+                header('Location: users.php'); exit;
+              } catch (Throwable $e) {
+                $mysqli->rollback();
+                $error = 'Error al actualizar: ' . $e->getMessage();
+              }
             }
         }
     }
@@ -112,6 +95,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     <p><a href="users.php">Volver a usuarios</a></p>
     <?php if(!empty($error)): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
     <form method="post">
+      <div class="mb-3">
+        <label>Nombre completo</label>
+        <input type="text" name="nombre_completo" class="form-control" maxlength="180" required value="<?php echo htmlspecialchars($_POST['nombre_completo'] ?? ($user['nombre_completo'] ?? '')); ?>">
+      </div>
       <div class="mb-3">
         <label>Correo</label>
         <input type="email" name="correo" class="form-control" required value="<?php echo htmlspecialchars($_POST['correo'] ?? $user['correo']); ?>">

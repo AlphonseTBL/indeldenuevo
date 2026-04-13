@@ -29,9 +29,8 @@ $st->bind_param('ss', $from, $to);
 $st->execute();
 $byStatus = $st->get_result()->fetch_all(MYSQLI_ASSOC);
 
-$enc = $mysqli->prepare("SELECT COALESCE(sp.nombre_completo, u.correo) AS label, COUNT(c.id) AS total
+$enc = $mysqli->prepare("SELECT COALESCE(NULLIF(u.nombre_completo, ''), u.correo) AS label, COUNT(c.id) AS total
                         FROM usuarios u
-                        LEFT JOIN staff_perfiles sp ON sp.id_usuario = u.id_usuario
                         LEFT JOIN horarios h ON h.id_usuario = u.id_usuario
                         LEFT JOIN citas c ON c.fecha_cita IS NOT NULL
                             AND DATE(c.fecha_cita) = h.fecha

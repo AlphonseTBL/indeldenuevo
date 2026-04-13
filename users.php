@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/config.php';
 
-$res = $mysqli->query("SELECT u.id_usuario,u.correo,u.telefono,u.id_departamento,u.rol,d.nombre_area,e.nombre,e.apellidos FROM usuarios u LEFT JOIN departamentos d ON u.id_departamento = d.id_departamento LEFT JOIN estudiantes e ON e.id_usuario = u.id_usuario ORDER BY u.id_usuario DESC");
+$res = $mysqli->query("SELECT u.id_usuario,u.nombre_completo,u.correo,u.telefono,u.id_departamento,u.rol,d.nombre_area FROM usuarios u LEFT JOIN departamentos d ON u.id_departamento = d.id_departamento ORDER BY u.id_usuario DESC");
 if(!$res){
     echo "Error al obtener usuarios: " . htmlspecialchars($mysqli->error);
     exit;
@@ -37,7 +37,7 @@ if(!$res){
 <?php while($row = $res->fetch_assoc()): ?>
           <tr>
             <td><?php echo htmlspecialchars($row['id_usuario']); ?></td>
-            <td><?php echo htmlspecialchars(trim(($row['nombre'] ?? '') . ' ' . ($row['apellidos'] ?? '')) ?: '-'); ?></td>
+            <td><?php echo htmlspecialchars(trim($row['nombre_completo'] ?? '') ?: '-'); ?></td>
             <td><?php echo htmlspecialchars($row['correo']); ?></td>
             <td><?php echo htmlspecialchars($row['telefono'] ?: '-'); ?></td>
             <td><?php echo htmlspecialchars($row['nombre_area'] ?: '-'); ?></td>

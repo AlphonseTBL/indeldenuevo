@@ -6,6 +6,19 @@ define('DB_PASS','');
 // Usaremos la base de datos de referencia 'test2'
 define('DB_NAME','test2');
 
+$externalLoginUrl = trim((string)getenv('EXTERNAL_LOGIN_URL'));
+define('EXTERNAL_LOGIN_URL', $externalLoginUrl);
+
+function redirect_to_external_login(){
+    if(EXTERNAL_LOGIN_URL === ''){
+        http_response_code(500);
+        echo 'Configuracion faltante: define EXTERNAL_LOGIN_URL para usar autenticacion externa.';
+        exit;
+    }
+    header('Location: ' . EXTERNAL_LOGIN_URL);
+    exit;
+}
+
 $mysqli = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
 if($mysqli->connect_errno){
     http_response_code(500);

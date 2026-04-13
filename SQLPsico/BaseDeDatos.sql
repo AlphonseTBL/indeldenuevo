@@ -19,6 +19,9 @@
 CREATE DATABASE IF NOT EXISTS `test2` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
 USE `test2`;
 
+DROP TABLE IF EXISTS `staff_perfiles`;
+DROP TABLE IF EXISTS `estudiantes`;
+
 -- Volcando estructura para tabla test2.citas
 CREATE TABLE IF NOT EXISTS `citas` (
   `id` int NOT NULL AUTO_INCREMENT,
@@ -74,24 +77,6 @@ INSERT INTO `departamentos` (`id_departamento`, `nombre_area`) VALUES
 	(3, 'Fisioterapia'),
 	(4, 'Medicina General');
 
--- Volcando estructura para tabla test2.estudiantes
-CREATE TABLE IF NOT EXISTS `estudiantes` (
-  `id_estudiante` int NOT NULL AUTO_INCREMENT,
-  `id_usuario` int DEFAULT NULL,
-  `matricula` varchar(50) COLLATE utf8mb4_general_ci NOT NULL,
-  `nombre` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
-  `apellidos` varchar(150) COLLATE utf8mb4_general_ci NOT NULL,
-  `carrera` varchar(150) COLLATE utf8mb4_general_ci NOT NULL,
-  PRIMARY KEY (`id_estudiante`),
-  UNIQUE KEY `matricula` (`matricula`),
-  UNIQUE KEY `id_usuario` (`id_usuario`),
-  CONSTRAINT `estudiantes_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- Volcando datos para la tabla test2.estudiantes: ~1 rows (aproximadamente)
-INSERT INTO `estudiantes` (`id_estudiante`, `id_usuario`, `matricula`, `nombre`, `apellidos`, `carrera`) VALUES
-	(1, 2, '24306031', 'Alonso', 'Gaxiola Romero', 'Ingeniería en sistemas');
-
 -- Volcando estructura para tabla test2.horarios
 CREATE TABLE IF NOT EXISTS `horarios` (
   `id_horario` int NOT NULL AUTO_INCREMENT,
@@ -114,21 +99,6 @@ INSERT INTO `horarios` (`id_horario`, `id_usuario`, `fecha`, `hora_inicio`, `hor
 	(4, 3, '2026-03-26', '11:00:00', '12:00:00', 1, '2026-03-26 04:44:40'),
 	(5, 3, '2026-03-26', '12:30:00', '13:30:00', 1, '2026-03-26 04:44:40');
 
--- Volcando estructura para tabla test2.staff_perfiles
-CREATE TABLE IF NOT EXISTS `staff_perfiles` (
-  `id_staff_perfil` int NOT NULL AUTO_INCREMENT,
-  `id_usuario` int NOT NULL,
-  `nombre_completo` varchar(180) COLLATE utf8mb4_general_ci NOT NULL,
-  PRIMARY KEY (`id_staff_perfil`),
-  UNIQUE KEY `id_usuario` (`id_usuario`),
-  CONSTRAINT `staff_perfiles_ibfk_1` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- Volcando datos para la tabla test2.staff_perfiles: ~2 rows (aproximadamente)
-INSERT INTO `staff_perfiles` (`id_staff_perfil`, `id_usuario`, `nombre_completo`) VALUES
-	(1, 3, 'Dra. primera'),
-	(2, 1, 'Administrador');
-
 -- Volcando estructura para tabla test2.status
 CREATE TABLE IF NOT EXISTS `status` (
   `IdStatus` int NOT NULL,
@@ -146,22 +116,25 @@ INSERT INTO `status` (`IdStatus`, `Status`) VALUES
 -- Volcando estructura para tabla test2.usuarios
 CREATE TABLE IF NOT EXISTS `usuarios` (
   `id_usuario` int NOT NULL AUTO_INCREMENT,
+  `nombre_completo` varchar(180) COLLATE utf8mb4_general_ci NOT NULL,
+  `matricula` varchar(50) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `correo` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
   `telefono` varchar(50) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `password_hash` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `id_departamento` int DEFAULT NULL,
   `rol` enum('admin','encargado','alumnos') COLLATE utf8mb4_general_ci DEFAULT 'encargado',
   PRIMARY KEY (`id_usuario`),
+  UNIQUE KEY `matricula` (`matricula`),
   UNIQUE KEY `correo` (`correo`),
   KEY `id_departamento` (`id_departamento`),
   CONSTRAINT `usuarios_ibfk_1` FOREIGN KEY (`id_departamento`) REFERENCES `departamentos` (`id_departamento`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Volcando datos para la tabla test2.usuarios: ~3 rows (aproximadamente)
-INSERT INTO `usuarios` (`id_usuario`, `correo`, `telefono`, `password_hash`, `id_departamento`, `rol`) VALUES
-	(1, 'admin@gmail.com', '6311234567', '$2y$10$LzONNYl3AxPCsBHYmsV/p.ba/cKLbSuNYxsILUxHpOzvSvWZVaXB.', 2, 'admin'),
-  (2, '24306031@unison.edu.mx', '5636529985', '$2y$10$CbWoLO/JVf/b2eiST2x8t.mJHS0M3Z51fi.NssDEQHtfRJjiboQTe', NULL, 'alumnos'),
-	(3, 'encargado@gmail.com', '1231231234', '$2y$10$7RcT5fasPflNLMPahj5u.uBx71SOmqBC6Gg5wUulMbpHQnQLApcSu', 2, 'encargado');
+INSERT INTO `usuarios` (`id_usuario`, `nombre_completo`, `matricula`, `correo`, `telefono`, `password_hash`, `id_departamento`, `rol`) VALUES
+	(1, 'Administrador', NULL, 'admin@gmail.com', '6311234567', '$2y$10$CbWoLO/JVf/b2eiST2x8t.mJHS0M3Z51fi.NssDEQHtfRJjiboQTe', 2, 'admin'),
+  (2, 'Alonso Gaxiola Romero', '24306031', '24306031@unison.edu.mx', '5636529985', '$2y$10$CbWoLO/JVf/b2eiST2x8t.mJHS0M3Z51fi.NssDEQHtfRJjiboQTe', NULL, 'alumnos'),
+	(3, 'Dra. primera', NULL, 'encargado@gmail.com', '1231231234', '$2y$10$CbWoLO/JVf/b2eiST2x8t.mJHS0M3Z51fi.NssDEQHtfRJjiboQTe', 2, 'encargado');
 
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;

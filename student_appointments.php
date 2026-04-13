@@ -16,10 +16,9 @@ sync_finalized_citas($mysqli);
 $nextStmt = $mysqli->prepare(
     "SELECT c.id, c.fecha_cita, c.info, c.estatus, c.id_departamentos, d.nombre_area,
             (
-              SELECT COALESCE(sp2.nombre_completo, u2.correo)
+              SELECT COALESCE(NULLIF(u2.nombre_completo, ''), u2.correo)
               FROM horarios h2
               JOIN usuarios u2 ON u2.id_usuario = h2.id_usuario
-              LEFT JOIN staff_perfiles sp2 ON sp2.id_usuario = u2.id_usuario
               WHERE u2.id_departamento = c.id_departamentos
                 AND h2.fecha = DATE(c.fecha_cita)
                 AND c.fecha_cita >= CONCAT(h2.fecha, ' ', h2.hora_inicio)

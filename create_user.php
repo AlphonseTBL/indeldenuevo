@@ -9,6 +9,7 @@ if(!$depRes){
 }
 
 if($_SERVER['REQUEST_METHOD'] === 'POST'){
+    $nombre_completo = trim($_POST['nombre_completo'] ?? '');
     $correo = trim($_POST['correo'] ?? '');
   $telefono = trim($_POST['telefono'] ?? '');
     $matricula = trim($_POST['matricula'] ?? '');
@@ -19,11 +20,15 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     $id_departamento = null;
   }
 
-  if($correo === '' || $password === ''){
-    $error = 'Correo y contraseña son obligatorios.';
+  if($nombre_completo === '' || $correo === '' || $password === ''){
+    $error = 'Nombre completo, correo y contraseña son obligatorios.';
     } elseif($rol === 'alumnos' && $matricula === ''){
     $error = 'La matrícula es obligatoria para usuarios con rol alumnos.';
     } else {
+        if($rol !== 'alumnos'){
+          $matricula = null;
+        }
+
         // Verificar correo único
         $stmt = $mysqli->prepare("SELECT id_usuario FROM usuarios WHERE correo = ? LIMIT 1");
         $stmt->bind_param('s',$correo);
@@ -31,33 +36,24 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
         $stmt->store_result();
         if($stmt->num_rows > 0){
             $error = 'Ya existe un usuario con ese correo.';
-        } else {
+        } elseif($rol === 'alumnos'){
+            $chkMat = $mysqli->prepare("SELECT id_usuario FROM usuarios WHERE matricula = ? LIMIT 1");
+            $chkMat->bind_param('s', $matricula);
+            $chkMat->execute();
+            $chkMat->store_result();
+            if($chkMat->num_rows > 0){
+              $error = 'La matrícula ya está vinculada a otro usuario.';
+            }
+        }
+
+        if(empty($error)){
             $mysqli->begin_transaction();
             try {
               $hash = password_hash($password, PASSWORD_DEFAULT);
-              $ins = $mysqli->prepare("INSERT INTO usuarios (correo, telefono, password_hash, id_departamento, rol) VALUES (?,?,?,?,?)");
-              $ins->bind_param('sssis',$correo,$telefono,$hash,$id_departamento,$rol);
+              $ins = $mysqli->prepare("INSERT INTO usuarios (nombre_completo, matricula, correo, telefono, password_hash, id_departamento, rol) VALUES (?,?,?,?,?,?,?)");
+              $ins->bind_param('sssssis',$nombre_completo,$matricula,$correo,$telefono,$hash,$id_departamento,$rol);
               if(!$ins->execute()){
                 throw new Exception('No se pudo crear el usuario.');
-              }
-
-              $newUserId = intval($mysqli->insert_id);
-              if($rol === 'alumnos'){
-                $mat = $mysqli->prepare("SELECT id_estudiante, id_usuario FROM estudiantes WHERE matricula = ? LIMIT 1");
-                $mat->bind_param('s', $matricula);
-                $mat->execute();
-                $student = $mat->get_result()->fetch_assoc();
-                if(!$student){
-                  throw new Exception('Matrícula no encontrada en el catálogo de estudiantes.');
-                }
-                if(!empty($student['id_usuario'])){
-                  throw new Exception('La matrícula ya está vinculada a otro usuario.');
-                }
-                $bind = $mysqli->prepare("UPDATE estudiantes SET id_usuario = ? WHERE id_estudiante = ? AND id_usuario IS NULL");
-                $bind->bind_param('ii', $newUserId, $student['id_estudiante']);
-                if(!$bind->execute() || $bind->affected_rows !== 1){
-                  throw new Exception('No se pudo vincular la matrícula seleccionada.');
-                }
               }
 
               $mysqli->commit();
@@ -86,6 +82,10 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
     <p><a href="users.php">Volver a usuarios</a></p>
     <?php if(!empty($error)): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
     <form method="post">
+      <div class="mb-3">
+        <label>Nombre completo</label>
+        <input type="text" name="nombre_completo" class="form-control" maxlength="180" required value="<?php echo htmlspecialchars($_POST['nombre_completo'] ?? ''); ?>">
+      </div>
       <div class="mb-3">
         <label>Correo</label>
         <input type="email" name="correo" class="form-control" required value="<?php echo htmlspecialchars($_POST['correo'] ?? ''); ?>">

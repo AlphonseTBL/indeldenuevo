@@ -15,10 +15,9 @@ if(!$dept || !$date){
 }
 
 // Find horarios for users in this department and given date
-$sql = "SELECT h.id_horario,h.id_usuario,h.fecha,h.hora_inicio,h.hora_fin,COALESCE(sp.nombre_completo, u.correo) as encargado
+$sql = "SELECT h.id_horario,h.id_usuario,h.fecha,h.hora_inicio,h.hora_fin,COALESCE(NULLIF(u.nombre_completo, ''), u.correo) as encargado
         FROM horarios h
         JOIN usuarios u ON h.id_usuario = u.id_usuario
-    LEFT JOIN staff_perfiles sp ON sp.id_usuario = u.id_usuario
         WHERE h.fecha = ? AND u.id_departamento = ? AND h.disponible = 1";
 $stmt = $mysqli->prepare($sql);
 $stmt->bind_param('si',$date,$dept);
