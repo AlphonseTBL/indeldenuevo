@@ -87,57 +87,68 @@ if($_SERVER['REQUEST_METHOD'] === 'POST'){
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Editar usuario</title>
   <link rel="stylesheet" href="css/bootstrap.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/modern.css">
 </head>
-<body>
-  <div class="container" style="padding-top:20px;max-width:720px">
-    <h3>Editar usuario</h3>
-    <p><a href="users.php">Volver a usuarios</a></p>
-    <?php if(!empty($error)): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
-    <form method="post">
-      <div class="mb-3">
-        <label>Nombre completo</label>
-        <input type="text" name="nombre_completo" class="form-control" maxlength="180" required value="<?php echo htmlspecialchars($_POST['nombre_completo'] ?? ($user['nombre_completo'] ?? '')); ?>">
+<body class="modern-shell">
+  <main class="page-wrap">
+    <header class="topbar">
+      <div>
+        <div class="kicker">Administracion</div>
+        <h1 class="hero-title" style="font-size:clamp(1.5rem,2.5vw,2rem);margin-bottom:6px;">Editar usuario</h1>
+        <p class="hero-sub" style="margin:0;">Actualiza informacion de cuenta y permisos.</p>
       </div>
-      <div class="mb-3">
-        <label>Correo</label>
-        <input type="email" name="correo" class="form-control" required value="<?php echo htmlspecialchars($_POST['correo'] ?? $user['correo']); ?>">
+      <div class="actions-row" style="margin-top:0;">
+        <a class="btn-modern btn-soft" href="users.php">Volver a usuarios</a>
       </div>
-      <div class="mb-3">
-        <label>Teléfono</label>
-        <input type="text" name="telefono" class="form-control" maxlength="50" value="<?php echo htmlspecialchars($_POST['telefono'] ?? $user['telefono']); ?>">
-      </div>
-      <div class="mb-3">
-        <label>Nueva contraseña (dejar vacío para mantener la actual)</label>
-        <input type="password" name="password" class="form-control">
-      </div>
-      <div class="mb-3">
-        <label>Departamento</label>
-        <select name="id_departamento" id="id_departamento" class="form-control">
-          <option value="">-- Sin asignar --</option>
+    </header>
+
+    <section class="panel-card" style="max-width:780px;">
+      <?php if(!empty($error)): ?><div class="alert-modern alert-error"><?php echo htmlspecialchars($error); ?></div><?php endif; ?>
+      <form method="post">
+        <div class="modern-field">
+          <label>Nombre completo</label>
+          <input type="text" name="nombre_completo" maxlength="180" required value="<?php echo htmlspecialchars($_POST['nombre_completo'] ?? ($user['nombre_completo'] ?? '')); ?>">
+        </div>
+        <div class="modern-field">
+          <label>Correo</label>
+          <input type="email" name="correo" required value="<?php echo htmlspecialchars($_POST['correo'] ?? $user['correo']); ?>">
+        </div>
+        <div class="modern-field">
+          <label>Telefono</label>
+          <input type="text" name="telefono" maxlength="50" value="<?php echo htmlspecialchars($_POST['telefono'] ?? $user['telefono']); ?>">
+        </div>
+        <div class="modern-field">
+          <label>Nueva contrasena (dejar vacio para mantener la actual)</label>
+          <input type="password" name="password">
+        </div>
+        <div class="modern-field">
+          <label>Departamento</label>
+          <select name="id_departamento" id="id_departamento">
+            <option value="">-- Sin asignar --</option>
 <?php while($d = $depRes->fetch_assoc()): ?>
-          <option value="<?php echo htmlspecialchars($d['id_departamento']); ?>" <?php $sel = isset($_POST['id_departamento']) ? $_POST['id_departamento'] : $user['id_departamento']; if($sel==$d['id_departamento']) echo 'selected'; ?>><?php echo htmlspecialchars($d['nombre_area']); ?></option>
+            <option value="<?php echo htmlspecialchars($d['id_departamento']); ?>" <?php $sel = isset($_POST['id_departamento']) ? $_POST['id_departamento'] : $user['id_departamento']; if($sel==$d['id_departamento']) echo 'selected'; ?>><?php echo htmlspecialchars($d['nombre_area']); ?></option>
 <?php endwhile; ?>
-        </select>
-      </div>
-      <div class="mb-3" id="matriculaWrap" style="display:<?php echo ((($_POST['rol'] ?? $user['rol']) === 'alumnos')) ? 'block' : 'none'; ?>;">
-        <label>Matrícula (solo alumnos)</label>
-        <input type="text" name="matricula" id="matricula" class="form-control" maxlength="50" value="<?php echo htmlspecialchars($_POST['matricula'] ?? ($user['matricula'] ?? '')); ?>">
-      </div>
-      <div class="mb-3">
-        <label>Rol</label>
-        <select name="rol" id="rol" class="form-control">
-          <option value="encargado" <?php $r = $_POST['rol'] ?? $user['rol']; if($r==='encargado') echo 'selected'; ?>>Encargado</option>
-          <option value="admin" <?php if($r==='admin') echo 'selected'; ?>>Admin</option>
-          <option value="alumnos" <?php if($r==='alumnos') echo 'selected'; ?>>Alumnos</option>
-        </select>
-      </div>
-      <div class="mb-3 text-right">
-        <button class="btn btn-secondary" type="button" onclick="location.href='users.php'">Cancelar</button>
-        <button class="btn btn-primary" type="submit">Guardar</button>
-      </div>
-    </form>
-  </div>
+          </select>
+        </div>
+        <div class="modern-field" id="matriculaWrap" style="display:<?php echo ((($_POST['rol'] ?? $user['rol']) === 'alumnos')) ? 'block' : 'none'; ?>;">
+          <label>Matricula (solo alumnos)</label>
+          <input type="text" name="matricula" id="matricula" maxlength="50" value="<?php echo htmlspecialchars($_POST['matricula'] ?? ($user['matricula'] ?? '')); ?>">
+        </div>
+        <div class="modern-field">
+          <label>Rol</label>
+          <select name="rol" id="rol">
+            <option value="encargado" <?php $r = $_POST['rol'] ?? $user['rol']; if($r==='encargado') echo 'selected'; ?>>Encargado</option>
+            <option value="admin" <?php if($r==='admin') echo 'selected'; ?>>Admin</option>
+            <option value="alumnos" <?php if($r==='alumnos') echo 'selected'; ?>>Alumnos</option>
+          </select>
+        </div>
+        <div class="actions-row">
+          <button class="btn-modern btn-soft" type="button" onclick="location.href='users.php'">Cancelar</button>
+          <button class="btn-modern btn-primary-modern" type="submit">Guardar</button>
+        </div>
+      </form>
+    </section>
+  </main>
   <script>
   (function(){
     var rol = document.getElementById('rol');

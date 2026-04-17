@@ -136,7 +136,7 @@ foreach($dayStats as $day => $stats){
         $dayStats[$day]['status'] = 'gray';
     } elseif($stats['free'] === 0){
         $dayStats[$day]['status'] = 'red';
-    } elseif($stats['free'] < 3){
+    } elseif($stats['free'] <= 2){
         $dayStats[$day]['status'] = 'yellow';
     } else {
         $dayStats[$day]['status'] = 'green';

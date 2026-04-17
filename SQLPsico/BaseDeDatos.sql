@@ -136,6 +136,34 @@ INSERT INTO `usuarios` (`id_usuario`, `nombre_completo`, `matricula`, `correo`, 
   (2, 'Alonso Gaxiola Romero', '24306031', '24306031@unison.edu.mx', '5636529985', '$2y$10$CbWoLO/JVf/b2eiST2x8t.mJHS0M3Z51fi.NssDEQHtfRJjiboQTe', NULL, 'alumnos'),
 	(3, 'Dra. primera', NULL, 'encargado@gmail.com', '1231231234', '$2y$10$CbWoLO/JVf/b2eiST2x8t.mJHS0M3Z51fi.NssDEQHtfRJjiboQTe', 2, 'encargado');
 
+-- Volcando estructura para tabla test2.avisos_posts
+CREATE TABLE IF NOT EXISTS `avisos_posts` (
+  `id_aviso` int NOT NULL AUTO_INCREMENT,
+  `id_autor` int NOT NULL,
+  `titulo` varchar(180) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `contenido` text COLLATE utf8mb4_unicode_ci,
+  `imagen_path` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `estado` enum('borrador','publicado') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'borrador',
+  `published_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_aviso`),
+  KEY `idx_avisos_estado_fecha` (`estado`,`published_at`,`created_at`),
+  KEY `idx_avisos_autor` (`id_autor`),
+  CONSTRAINT `avisos_posts_ibfk_1` FOREIGN KEY (`id_autor`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Volcando estructura para tabla test2.avisos_vistos
+CREATE TABLE IF NOT EXISTS `avisos_vistos` (
+  `id_aviso` int NOT NULL,
+  `id_usuario` int NOT NULL,
+  `visto_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_aviso`,`id_usuario`),
+  KEY `idx_avisos_vistos_usuario` (`id_usuario`,`visto_at`),
+  CONSTRAINT `avisos_vistos_ibfk_1` FOREIGN KEY (`id_aviso`) REFERENCES `avisos_posts` (`id_aviso`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `avisos_vistos_ibfk_2` FOREIGN KEY (`id_usuario`) REFERENCES `usuarios` (`id_usuario`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;
 /*!40014 SET FOREIGN_KEY_CHECKS=IFNULL(@OLD_FOREIGN_KEY_CHECKS, 1) */;

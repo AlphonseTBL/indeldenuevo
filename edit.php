@@ -24,22 +24,34 @@ if(!empty($row['fecha_cita'])){
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Asignar fecha - Cita #<?php echo htmlspecialchars($row['id']); ?></title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/modern.css">
 </head>
-<body>
-  <div class="container">
-    <h1>Asignar fecha/hora para <?php echo htmlspecialchars(trim($row['nombre_completo'] ?? '') ?: 'Estudiante'); ?></h1>
-    <form method="post" action="update.php" class="form-card">
-      <input type="hidden" name="id" value="<?php echo htmlspecialchars($row['id']); ?>">
-      <div class="row">
-        <label>Fecha y hora (dejar vacío para quitar asignación)</label>
-        <input type="datetime-local" name="fecha_cita" value="<?php echo $fecha_val; ?>">
+<body class="modern-shell">
+  <main class="page-wrap">
+    <header class="topbar">
+      <div>
+        <div class="kicker">Administracion</div>
+        <h1 class="hero-title" style="font-size:clamp(1.5rem,2.5vw,2rem);margin-bottom:6px;">Asignar fecha de cita</h1>
+        <p class="hero-sub" style="margin:0;">Estudiante: <?php echo htmlspecialchars(trim($row['nombre_completo'] ?? '') ?: 'Estudiante'); ?></p>
       </div>
-      <div class="actions">
-        <button type="submit">Guardar</button>
-        <a href="admin.php" style="margin-left:8px;">Cancelar</a>
+      <div class="actions-row" style="margin-top:0;">
+        <a class="btn-modern btn-soft" href="admin.php?page=citas">Volver</a>
       </div>
-    </form>
-  </div>
+    </header>
+
+    <section class="panel-card" style="max-width:760px;">
+      <form method="post" action="update.php">
+        <input type="hidden" name="id" value="<?php echo htmlspecialchars($row['id']); ?>">
+        <div class="modern-field">
+          <label>Fecha y hora (dejar vacio para quitar asignacion)</label>
+          <input type="datetime-local" name="fecha_cita" value="<?php echo $fecha_val; ?>">
+        </div>
+        <div class="actions-row">
+          <button type="submit" class="btn-modern btn-primary-modern">Guardar</button>
+          <a class="btn-modern btn-soft" href="admin.php?page=citas">Cancelar</a>
+        </div>
+      </form>
+    </section>
+  </main>
 </body>
 </html>

@@ -67,10 +67,36 @@ $trend->bind_param('ss', $from, $to);
 $trend->execute();
 $timeline = $trend->get_result()->fetch_all(MYSQLI_ASSOC);
 
+$history = $mysqli->prepare("SELECT c.id,
+                                                     COALESCE(NULLIF(u.nombre_completo, ''), u.correo) AS alumno,
+                                                     COALESCE((
+                                                         SELECT COALESCE(NULLIF(e.nombre_completo, ''), e.correo)
+                                                         FROM horarios h
+                                                         JOIN usuarios e ON e.id_usuario = h.id_usuario
+                                                         WHERE c.fecha_cita IS NOT NULL
+                                                             AND DATE(c.fecha_cita) = h.fecha
+                                                             AND c.fecha_cita >= CONCAT(h.fecha, ' ', h.hora_inicio)
+                                                             AND c.fecha_cita < CONCAT(h.fecha, ' ', h.hora_fin)
+                                                         LIMIT 1
+                                                     ), '-') AS encargado,
+                                                     COALESCE(s.Status, '-') AS estatus,
+                                                     COALESCE(DATE_FORMAT(c.fecha_cita, '%Y-%m-%d %H:%i:%s'), '-') AS fecha_cita,
+                                                     DATE_FORMAT(c.created_at, '%Y-%m-%d %H:%i:%s') AS created_at
+                                                FROM citas c
+                                                JOIN usuarios u ON u.id_usuario = c.id_usuario
+                                                LEFT JOIN status s ON s.IdStatus = c.estatus
+                                                WHERE DATE(COALESCE(c.fecha_cita, c.created_at)) BETWEEN ? AND ?
+                                                ORDER BY COALESCE(c.fecha_cita, c.created_at) DESC
+                                                LIMIT 600");
+$history->bind_param('ss', $from, $to);
+$history->execute();
+$historyRows = $history->get_result()->fetch_all(MYSQLI_ASSOC);
+
 echo json_encode([
     'range' => ['from' => $from, 'to' => $to],
     'byStatus' => $byStatus,
     'byEncargado' => $byEncargado,
     'occupancy' => $occupancy,
     'timeline' => $timeline,
+        'history' => $historyRows,
 ], JSON_UNESCAPED_UNICODE);
